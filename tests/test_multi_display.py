@@ -145,6 +145,7 @@ async def test_dashboard_strategy(hass: HomeAssistant, two_displays, tmp_path: P
         (chapel_dash, "church_", "Chapel"),
     ):
         assert [v["title"] for v in dash["views"]] == [title]
+        assert "icon" not in dash["views"][0]  # tabs must show display names, not identical icons
         used = set(_ENTITY_ID.findall(json.dumps(dash))) - {"button.press"}  # an action, not an entity
         assert used <= set(hass.states.async_entity_ids()), "dashboard references unknown entities"
         assert all(eid.split(".", 1)[1].startswith(prefix) for eid in used), "mixed displays"

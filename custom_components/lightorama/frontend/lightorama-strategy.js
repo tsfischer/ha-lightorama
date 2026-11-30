@@ -252,9 +252,10 @@ Next up: **{{ next }}**, {{ as_local(at).strftime('%a %-I:%M %p') }}
   };
 
   return {
+    // No icon: HA shows a view's icon *instead of* its title in the tab bar,
+    // and with several displays the tabs must show their names.
     title: display.name,
     path: slug(display.name),
-    icon: "mdi:string-lights",
     type: "sections",
     max_columns: 3,
     sections: keep([nowPlaying, controls, upNext, schedule, history]),

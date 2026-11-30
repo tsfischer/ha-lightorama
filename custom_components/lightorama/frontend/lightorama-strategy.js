@@ -295,15 +295,55 @@ export function generateDashboard(config, hass) {
   return { title: match.name, views: [buildView(match)] };
 }
 
-// Outside a browser (the Node tests) there is no HTMLElement or customElements.
-const Base = typeof HTMLElement === "undefined" ? class {} : HTMLElement;
+// ---- Registration ---------------------------------------------------------
+//
+// HA looks the strategy up as the custom element ll-strategy-dashboard-lightorama.
+//
+// Don't define it as soon as this file loads. In Chrome, HA's frontend swaps
+// window.customElements for a "scoped custom element registry" polyfill when
+// its app bundle loads. This small file usually loads first, so an immediate
+// define lands in the browser's native registry, where HA never looks; the
+// dashboard then times out waiting. (Safari has the feature natively, so it
+// worked there.) Instead, wait until HA's own <home-assistant> element is
+// defined in the *current* registry, which means any swap has happened, and
+// define the strategy there.
 
-class LightORamaDashboardStrategy extends Base {
-  static async generate(config, hass) {
-    return generateDashboard(config, hass);
+export const STRATEGY_ELEMENT = "ll-strategy-dashboard-lightorama";
+const POLL_MS = 50;
+const GIVE_UP_MS = 60000;
+
+/** Define the strategy in the current registry once HA's app is ready. Returns true when done. */
+export function tryRegister(win) {
+  const registry = win.customElements;
+  if (!registry) return false;
+  if (registry.get(STRATEGY_ELEMENT)) return true;
+  if (!registry.get("home-assistant")) return false; // HA's app (and any registry swap) not ready yet
+  // Extend the HTMLElement of this moment, in case the polyfill replaced it too.
+  class LightORamaDashboardStrategy extends win.HTMLElement {
+    static async generate(config, hass) {
+      return generateDashboard(config, hass);
+    }
   }
+  registry.define(STRATEGY_ELEMENT, LightORamaDashboardStrategy);
+  return true;
 }
 
-if (typeof customElements !== "undefined" && !customElements.get("ll-strategy-dashboard-lightorama")) {
-  customElements.define("ll-strategy-dashboard-lightorama", LightORamaDashboardStrategy);
+/** Keep trying until HA's app is ready (or give up quietly, e.g. on the login page). */
+export function registerWhenReady(win, { pollMs = POLL_MS, giveUpMs = GIVE_UP_MS } = {}) {
+  const started = Date.now();
+  const attempt = () => {
+    try {
+      if (tryRegister(win)) return;
+    } catch (err) {
+      console.error("Light-O-Rama: couldn't register the dashboard strategy", err);
+      return;
+    }
+    if (Date.now() - started < giveUpMs) win.setTimeout(attempt, pollMs);
+  };
+  attempt();
+}
+
+// In a browser, start now. (The Node tests import this file without a window.)
+if (typeof window !== "undefined" && window.customElements) {
+  registerWhenReady(window);
 }

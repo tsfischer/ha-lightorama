@@ -159,3 +159,56 @@ async def test_dashboard_strategy(hass: HomeAssistant, two_displays, tmp_path: P
     # Unknown display: a helpful message instead of a broken dashboard.
     text = json.dumps(missing)
     assert "Nope" in text and "Front Yard" in text and "Chapel" in text
+
+
+def test_strategy_registers_in_has_replacement_registry(tmp_path: Path) -> None:
+    """Chrome: HA swaps window.customElements for a polyfill after this file loads.
+
+    The strategy must end up in the registry HA uses (the replacement), not
+    the original one, or the dashboard times out waiting for it.
+    """
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js not installed")
+    shutil.copy(STRATEGY, tmp_path / "strategy.mjs")
+    (tmp_path / "swap.mjs").write_text(
+        """
+import { registerWhenReady, STRATEGY_ELEMENT } from "./strategy.mjs";
+class Registry {
+  constructor(label) { this.label = label; this.defs = new Map(); }
+  get(name) { return this.defs.get(name); }
+  define(name, cls) {
+    if (this.defs.has(name)) throw new Error(`${name} already defined in ${this.label}`);
+    this.defs.set(name, cls);
+  }
+}
+const native = new Registry("native");
+const win = { customElements: native, HTMLElement: class {}, setTimeout };
+registerWhenReady(win, { pollMs: 5, giveUpMs: 2000 });
+// HA's app bundle arrives later: it installs a replacement registry and defines its own element.
+setTimeout(() => {
+  const polyfill = new Registry("polyfill");
+  win.customElements = polyfill;
+  win.HTMLElement = class {};
+  polyfill.define("home-assistant", class {});
+}, 40);
+setTimeout(() => {
+  const cls = win.customElements.get(STRATEGY_ELEMENT);
+  console.log(JSON.stringify({
+    inReplacement: Boolean(cls),
+    inNative: Boolean(native.get(STRATEGY_ELEMENT)),
+    hasGenerate: typeof (cls && cls.generate),
+    extendsCurrentHTMLElement: Boolean(cls && cls.prototype instanceof win.HTMLElement),
+  }));
+}, 200);
+"""
+    )
+    out = subprocess.run(
+        [node, str(tmp_path / "swap.mjs")], capture_output=True, text=True, check=True, timeout=30
+    )
+    assert json.loads(out.stdout) == {
+        "inReplacement": True,
+        "inNative": False,
+        "hasGenerate": "function",
+        "extendsCurrentHTMLElement": True,
+    }

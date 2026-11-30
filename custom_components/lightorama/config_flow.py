@@ -7,7 +7,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -18,11 +18,13 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.util import slugify
 
 from .api import LorApiError, LorClient, LorConnectionError
 from .const import (
     CONF_PIN,
     CONF_RELOCK_SECONDS,
+    DEFAULT_NAME,
     DEFAULT_RELOCK_SECONDS,
     DOMAIN,
     MAX_RELOCK_SECONDS,
@@ -31,14 +33,24 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+_CONNECTION_FIELDS = {
+    vol.Required(CONF_HOST): str,
+    # No default: the REST port is whatever you chose in Control Panel
+    # Settings > Integration.
+    vol.Required(CONF_PORT): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+}
 STEP_USER_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_HOST): str,
-        # No default: the REST port is whatever you chose in Control Panel
-        # Settings > Integration.
-        vol.Required(CONF_PORT): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+        # A "Display" is everything one Control Panel runs (not an LOR "show").
+        # It names the device, so entity IDs follow it: "Front Yard" ->
+        # sensor.front_yard_player_status. Prefilled so one-display setups
+        # keep the familiar light_o_rama_* IDs.
+        vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
+        **_CONNECTION_FIELDS,
     }
 )
+# Renaming a display later is done with HA's own device rename.
+RECONFIGURE_SCHEMA = vol.Schema(_CONNECTION_FIELDS)
 
 
 class LorConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -65,20 +77,35 @@ class LorConfigFlow(ConfigFlow, domain=DOMAIN):
             return "unknown"
         return None
 
+    def _name_in_use(self, name: str) -> bool:
+        """Another display already has this name (compared as entity-ID slugs)."""
+        wanted = slugify(name)
+        return any(
+            slugify(entry.data.get(CONF_NAME, DEFAULT_NAME)) == wanted
+            for entry in self._async_current_entries(include_ignore=False)
+        )
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            name = user_input[CONF_NAME].strip()
             host = user_input[CONF_HOST].strip()
             port = user_input[CONF_PORT]
             # The API exposes no serial number, so host:port is our identity.
             await self.async_set_unique_id(f"{host}:{port}")
             self._abort_if_unique_id_configured()
-            if (error := await self._validate(host, port)) is None:
+            # slugify() would turn a name with no letters/digits into "unknown".
+            if not any(ch.isalnum() for ch in name):
+                errors[CONF_NAME] = "name_required"
+            elif self._name_in_use(name):
+                errors[CONF_NAME] = "name_in_use"
+            elif (error := await self._validate(host, port)) is not None:
+                errors["base"] = error
+            else:
                 return self.async_create_entry(
-                    title=f"Light-O-Rama ({host})",
-                    data={CONF_HOST: host, CONF_PORT: port},
+                    title=name,
+                    data={CONF_NAME: name, CONF_HOST: host, CONF_PORT: port},
                 )
-            errors["base"] = error
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(STEP_USER_SCHEMA, user_input),
@@ -100,13 +127,12 @@ class LorConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(
                     entry,
                     unique_id=f"{host}:{port}",
-                    title=f"Light-O-Rama ({host})",
                     data_updates={CONF_HOST: host, CONF_PORT: port},
                 )
             errors["base"] = error
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(STEP_USER_SCHEMA, user_input or entry.data),
+            data_schema=self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, user_input or entry.data),
             errors=errors,
         )
 

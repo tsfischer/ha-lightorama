@@ -1,6 +1,10 @@
 {
   "domain": "lightorama",
   "name": "Light-O-Rama",
+  "after_dependencies": [
+    "frontend",
+    "http"
+  ],
   "codeowners": [
     "@tsfischer"
   ],

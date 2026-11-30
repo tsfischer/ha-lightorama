@@ -2,35 +2,12 @@
 
 Tracked here until the project has a GitHub issue tracker.
 
-## 1. Support two or more shows (multiple Control Panels)
+## 1. Multiple displays — done
 
-Some people run more than one show, each with its own Control Panel. They'd add the integration once per
-show.
-
-**What already works:**
-- The config flow allows several entries. Each is identified by `host:port`, so the same Control Panel
-  can't be added twice.
-- Each entry has its own coordinator and its own **Show controls** lock. Unlocking one show doesn't
-  unlock another.
-- The actions (`lightorama.play_override`, `fire_trigger`, …) take an optional `config_entry_id`. With
-  more than one show, they require it.
-
-**What doesn't work yet:**
-- **Device name.** Every entry's device is named "Light-O-Rama", so the second show's entities get `_2`
-  suffixes (for example `sensor.light_o_rama_player_status_2`). That's confusing and depends on the
-  order the shows were added. Options:
-  - Ask for a show name in the config flow ("Front Yard", "Church") and use it as the device name, which
-    gives `sensor.front_yard_player_status`.
-  - Use the entry title, and let people rename it.
-- **Example dashboard.** `examples/dashboard.yaml` hard-codes `light_o_rama_*` entity IDs. Each show
-  would need its own copy with its own entity IDs, or the README needs to explain how to point it at
-  a different show.
-- **Entry title.** It's currently "Light-O-Rama (host)". A show name would read better.
-- **Tests.** Nothing tests two entries at once: separate locks, actions that need `config_entry_id`,
-  and entity naming.
-
-Decide before the first public release. Changing device and entity naming later is a breaking change
-for anyone who has already built dashboards.
+Each display (Control Panel) gets a unique **Display name**, prefilled as "Light-O-Rama", which names
+its device and entity IDs. Each display has its own lock, actions need a `config_entry_id` once there
+are two displays, and the `custom:lightorama` dashboard strategy builds each display's dashboard.
+Tests cover two displays side by side.
 
 ## 2. Behaviour of the real Control Panel API not yet confirmed
 

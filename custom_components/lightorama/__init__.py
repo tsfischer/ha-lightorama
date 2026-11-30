@@ -11,6 +11,7 @@ from homeassistant.helpers.typing import ConfigType
 from .api import LorClient
 from .const import DOMAIN
 from .coordinator import LorConfigEntry, LorCoordinator
+from .frontend import async_register_frontend
 from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [
@@ -27,8 +28,10 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register actions once, so they exist even before an entry loads."""
+    """Once per HA start: register actions and the dashboard strategy."""
     async_setup_services(hass)
+    # Serve the custom:lightorama dashboard strategy (frontend/lightorama-strategy.js).
+    await async_register_frontend(hass)
     return True
 
 

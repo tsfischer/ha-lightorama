@@ -6,9 +6,21 @@ through its [REST API](https://www1.lightorama.com/help/rest-api-reference.htm).
 It shows what the show is doing, and it can control the show. Every control is behind a show-control
 lock, so a stray tap can't disrupt a show people are watching.
 
+## Displays
+
+A **display** is everything one Control Panel runs. (In Light-O-Rama, a *show* is a set of sequences
+scheduled for a time window, like a daytime show and an evening show. A display runs many shows.) Add
+the integration once per display, and give each one a **display name** such as "Front Yard" or
+"Church". Entity IDs follow the name, for example `sensor.front_yard_player_status`.
+
+The name is prefilled as **Light-O-Rama**. With one display you can keep it, which gives the IDs
+below. Each display needs its own name. To rename a display later, rename its device (device page,
+pencil icon); HA then offers to update the entity IDs to match.
+
 ## Entities
 
-All entities belong to one device, **Light-O-Rama**.
+Each display's entities belong to one device named after the display. The IDs below use the default
+name, so for "Front Yard" read `front_yard` wherever you see `light_o_rama`.
 
 | Entity | State | Useful attributes |
 | --- | --- | --- |
@@ -84,9 +96,10 @@ can't do those either.
 
 The REST API has no authentication and uses plain HTTP, so keep it on your home network.
 
-## Example dashboard
+## Dashboard
 
-[`examples/dashboard.yaml`](examples/dashboard.yaml) is a complete show dashboard. It has these sections:
+The integration includes a **dashboard strategy**, which builds a complete dashboard for a display.
+You don't copy or edit any cards. It has these sections:
 
 - **Now playing:** current song and show, a countdown to the end of the song, an offline warning, and the Show controls lock.
 - **Controls:** this section only appears while the controls are unlocked. Stop, pause, skip and mute ask "Are you sure?" first.
@@ -94,8 +107,25 @@ The REST API has no authentication and uses plain HTTP, so keep it on your home 
 - **Schedule:** the next show and a table of the upcoming week.
 - **Tonight:** a status history and a log of the songs played.
 
-It only uses built-in cards. To add it, go to **Settings → Dashboards → Add dashboard**, open the new
-dashboard, choose **⋮ → Edit dashboard → ⋮ → Raw configuration editor**, and paste the file in.
+To add a display's dashboard:
+
+1. Go to **Settings → Dashboards → Add dashboard → New dashboard from scratch**, name it (for example
+   "Front Yard"), and open it.
+2. Choose **⋮ → Edit dashboard → ⋮ → Raw configuration editor**, replace everything with the lines
+   below, and save:
+
+   ```yaml
+   strategy:
+     type: custom:lightorama
+     display: Front Yard
+   ```
+
+Repeat for each display. If you leave out `display:`, the dashboard gets one tab per display.
+
+The dashboard builds itself from the display's entities each time it loads. Renaming the display, or
+updating the integration, updates the dashboard with no copying. It uses only built-in cards. To
+change it, choose **⋮ → Edit dashboard → ⋮ → Take control**. That turns it into a normal dashboard you
+edit yourself, but from then on it no longer updates itself.
 
 ## Development
 
@@ -132,18 +162,22 @@ your real one:
 ```bash
 mkdir -p dev_config/custom_components dev_config/dashboards
 ln -sfn ../../custom_components/lightorama dev_config/custom_components/lightorama
-ln -sfn ../../examples/dashboard.yaml dev_config/dashboards/lightorama.yaml
+cp examples/dashboard.yaml dev_config/dashboards/lightorama.yaml
 .venv/bin/hass -c dev_config
 ```
 
 The test harness only installs part of HA. A full UI also needs the packages that the `default_config`
 integrations require, so install them once into `.venv` at HA's pinned versions. Also give
 `dev_config/configuration.yaml` an `http: server_host: 127.0.0.1` entry and a YAML-mode
-`lovelace` dashboard that points at `dashboards/lightorama.yaml`. `dev_config/` is git-ignored.
+`lovelace` dashboard that points at `dashboards/lightorama.yaml` (set `display:` there).
+`dev_config/` is git-ignored.
 
 Open http://localhost:8123, finish first-run setup, then add **Light-O-Rama** with host `127.0.0.1`
-and port `8888`. After changing integration code, restart `hass`. After editing the dashboard YAML,
-refresh the browser.
+and port `8888`. After changing integration code or the strategy, restart `hass` and refresh the
+browser.
+
+The strategy is plain JavaScript (`custom_components/lightorama/frontend/lightorama-strategy.js`).
+`tests/test_multi_display.py` runs it under Node.js against HA's real entity and device registries.
 
 `tests/fixtures/` holds trimmed real Control Panel responses (GUIDs regenerated). The parser is
 tested against them as well as the mock.

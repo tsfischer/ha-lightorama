@@ -35,5 +35,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      # Runs the dashboard strategy (JavaScript) in tests/test_multi_display.py.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
       - run: pip install -r requirements_test.txt
       - run: pytest -q

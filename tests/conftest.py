@@ -35,12 +35,25 @@ def auto_enable_custom_integrations(enable_custom_integrations):
     return
 
 
+async def _start_mock() -> tuple[TestServer, MockPlayer]:
+    player = MockPlayer(now_fn=lambda: datetime.now(SHOW_TZ))
+    server = TestServer(create_app(player), host="127.0.0.1")
+    await server.start_server()
+    return server, player
+
+
 @pytest.fixture
 async def lor_server(socket_enabled, freezer) -> AsyncIterator[tuple[TestServer, MockPlayer]]:
     # HA's test plugin blocks sockets by default; we only open one on localhost.
     freezer.move_to(START)
-    player = MockPlayer(now_fn=lambda: datetime.now(SHOW_TZ))
-    server = TestServer(create_app(player), host="127.0.0.1")
-    await server.start_server()
+    server, player = await _start_mock()
+    yield server, player
+    await server.close()
+
+
+@pytest.fixture
+async def lor_server_2(lor_server) -> AsyncIterator[tuple[TestServer, MockPlayer]]:
+    """A second, independent Control Panel (for multi-display tests)."""
+    server, player = await _start_mock()
     yield server, player
     await server.close()

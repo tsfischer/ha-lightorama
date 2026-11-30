@@ -6,7 +6,7 @@ from unittest.mock import patch
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -34,8 +34,9 @@ async def test_user_flow_success(hass: HomeAssistant, lor_server) -> None:
             result["flow_id"], {CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Light-O-Rama (127.0.0.1)"
-    assert result["data"] == {CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
+    # Display name left at its prefilled default.
+    assert result["title"] == "Light-O-Rama"
+    assert result["data"] == {CONF_NAME: "Light-O-Rama", CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
     assert result["result"].unique_id == f"127.0.0.1:{server.port}"
 
 
@@ -85,3 +86,54 @@ async def test_already_configured(hass: HomeAssistant, lor_server) -> None:
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_display_name(hass: HomeAssistant, lor_server) -> None:
+    server, _ = lor_server
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    with _skip_setup():
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_NAME: "  Front Yard ", CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
+        )
+    assert result["title"] == "Front Yard"
+    assert result["data"][CONF_NAME] == "Front Yard"
+
+
+async def test_display_name_must_be_unique_and_present(hass: HomeAssistant, lor_server) -> None:
+    server, _ = lor_server
+    # An existing display (different Control Panel) already called "Front Yard".
+    MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="10.0.0.9:1234",
+        title="Front Yard",
+        data={CONF_NAME: "Front Yard", CONF_HOST: "10.0.0.9", CONF_PORT: 1234},
+    ).add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    # Same name in a different form ("front-yard" → front_yard) still clashes.
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: "front-yard", CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
+    )
+    assert result["errors"] == {CONF_NAME: "name_in_use"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: " !! ", CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
+    )
+    assert result["errors"] == {CONF_NAME: "name_required"}
+    with _skip_setup():
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_NAME: "Church", CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_entry_without_name_keeps_default_device_name(hass: HomeAssistant, lor_server) -> None:
+    """Entries created before display names existed keep light_o_rama_* IDs."""
+    server, _ = lor_server
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=f"127.0.0.1:{server.port}",
+        data={CONF_HOST: "127.0.0.1", CONF_PORT: server.port},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.light_o_rama_player_status") is not None

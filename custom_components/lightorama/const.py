@@ -4,6 +4,9 @@ from datetime import timedelta
 
 DOMAIN = "lightorama"
 
+# Default display name (a "Display" = everything one Control Panel runs).
+DEFAULT_NAME = "Light-O-Rama"
+
 # The Control Panel is on the LAN and the status call is cheap, so poll often
 # enough that "current sequence" feels live on a dashboard.
 SCAN_INTERVAL = timedelta(seconds=5)

@@ -1,0 +1,309 @@
+/**
+ * Light-O-Rama dashboard strategy — builds a display's dashboard automatically.
+ *
+ * Use it in a dashboard's raw configuration:
+ *
+ *   strategy:
+ *     type: custom:lightorama
+ *     display: Front Yard      # optional when you have only one display
+ *
+ * It finds the display's entities by their translation keys (not entity IDs),
+ * so renaming the display or its entities doesn't break it, and new versions
+ * of the integration update the dashboard without any copying or pasting.
+ * Disabled entities are simply left out. To customise the result, use
+ * "Take control" in the dashboard's edit menu.
+ *
+ * Uses only HA's documented custom-strategy API: a custom element named
+ * ll-strategy-dashboard-<name> with a static generate(config, hass).
+ */
+
+const DOMAIN = "lightorama";
+
+/** All Light-O-Rama displays: [{ id, name, entities: { translation_key: entity_id } }]. */
+export function findDisplays(hass) {
+  const byDevice = new Map();
+  for (const entry of Object.values(hass.entities || {})) {
+    if (entry.platform !== DOMAIN || !entry.device_id || !entry.translation_key) continue;
+    if (!byDevice.has(entry.device_id)) byDevice.set(entry.device_id, {});
+    byDevice.get(entry.device_id)[entry.translation_key] = entry.entity_id;
+  }
+  return [...byDevice.entries()]
+    .map(([id, entities]) => {
+      const device = (hass.devices || {})[id] || {};
+      return { id, name: device.name_by_user || device.name || id, entities };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const slug = (text) =>
+  String(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "display";
+
+const messageView = (title, text) => ({
+  title,
+  path: "lightorama",
+  icon: "mdi:string-lights",
+  type: "sections",
+  sections: [{ type: "grid", cards: [{ type: "markdown", content: text }] }],
+});
+
+/** One "sections" view for one display. */
+export function buildView(display) {
+  const e = display.entities;
+  const keep = (cards) => cards.filter(Boolean);
+
+  const press = (key, confirm) => ({
+    action: "perform-action",
+    perform_action: "button.press",
+    target: { entity_id: e[key] },
+    ...(confirm ? { confirmation: { text: confirm } } : {}),
+  });
+  const tile = (key, name, columns = 6, extra = {}) =>
+    e[key] ? { type: "tile", entity: e[key], name, grid_options: { columns }, ...extra } : null;
+  const buttonTile = (key, name, { columns = 6, color, confirm, visibility } = {}) =>
+    e[key]
+      ? {
+          type: "tile",
+          entity: e[key],
+          name,
+          hide_state: true,
+          grid_options: { columns },
+          ...(color ? { color } : {}),
+          ...(visibility ? { visibility } : {}),
+          tap_action: press(key, confirm),
+          icon_tap_action: press(key, confirm),
+        }
+      : null;
+  const whenStatus = (condition) =>
+    e.player_status ? [{ condition: "state", entity: e.player_status, ...condition }] : undefined;
+
+  // ---- Now playing --------------------------------------------------------
+  const nowPlaying = {
+    type: "grid",
+    cards: keep([
+      { type: "heading", heading: "Now playing", icon: "mdi:music-circle" },
+      e.player_status && {
+        type: "conditional",
+        conditions: [{ condition: "state", entity: e.player_status, state: "unavailable" }],
+        card: {
+          type: "markdown",
+          content:
+            "⚠️ **Can't reach the show PC.** Check that it's on, the Control Panel is running, and the REST API is enabled.",
+        },
+      },
+      e.player_status && {
+        type: "markdown",
+        grid_options: { columns: "full" },
+        content: `{%- set status = states('${e.player_status}') %}
+{%- set show = states('${e.active_show}') %}
+{%- set song = states('${e.current_sequence}') %}
+{%- if status in ['playing', 'shutting_down'] and song not in ['unknown', 'unavailable'] %}
+## 🎵 {{ song }}
+{{ show }}{% if status == 'shutting_down' %} · *shutting down*{% endif %}
+{%- elif status == 'paused' %}
+## ⏸️ Paused · {{ song }}
+{{ show }}
+{%- elif status == 'disabled' %}
+## 💤 Player disabled
+{%- elif status == 'unavailable' %}
+## Show PC offline
+{%- else %}
+{%- set next = states('${e.next_scheduled_show}') %}
+{%- set at = states('${e.next_show_start}') | as_datetime %}
+## 🌙 No show running
+{%- if at %}
+Next up: **{{ next }}**, {{ as_local(at).strftime('%a %-I:%M %p') }}
+{%- endif %}
+{%- endif %}`,
+      },
+      tile("player_status", "Status"),
+      tile("current_sequence_end", "Song ends"),
+      tile("active_show", "Show"),
+      tile("current_sequence", "Song"),
+      tile("show_controls", "Show controls", "full", {
+        state_content: ["state", "unlocked_until"],
+        // Opens the lock dialog, which asks for the PIN if one is set.
+        tap_action: { action: "more-info" },
+        icon_tap_action: { action: "more-info" },
+      }),
+    ]),
+  };
+
+  // ---- Controls (only while unlocked) -------------------------------------
+  const stopWarning =
+    "Home Assistant can't restart it. It can only be restarted from the Light-O-Rama Control Panel on the show PC.";
+  const notPaused = whenStatus({ state_not: "paused" });
+  const controls = e.show_controls && {
+    type: "grid",
+    visibility: [{ condition: "state", entity: e.show_controls, state: "unlocked" }],
+    cards: keep([
+      {
+        type: "heading",
+        heading: "Controls",
+        icon: "mdi:shield-lock-open",
+        badges: [{ type: "entity", entity: e.show_controls, show_state: true, tap_action: { action: "toggle" } }],
+      },
+      buttonTile("stop_after_song", "Stop after song", {
+        confirm: `End the show after this song finishes? ${stopWarning}`,
+      }),
+      buttonTile("stop_now", "Stop now", {
+        color: "red",
+        confirm: `Stop the show RIGHT NOW? Lights and music cut off for anyone watching, and ${stopWarning.charAt(0).toLowerCase()}${stopWarning.slice(1)}`,
+      }),
+      buttonTile("pause_after_song", "Pause after song", {
+        visibility: notPaused,
+        confirm: "Pause the show when this song ends?",
+      }),
+      buttonTile("pause_now", "Pause now", {
+        color: "amber",
+        visibility: notPaused,
+        confirm: "Pause the show RIGHT NOW? Viewers will see it freeze.",
+      }),
+      // Takes the Pause buttons' place while the show is paused.
+      buttonTile("resume", "Resume", { color: "green", columns: "full", visibility: whenStatus({ state: "paused" }) }),
+      buttonTile("skip_forward", "Skip song", { columns: "full", confirm: "Skip to the next song now?" }),
+      tile("play_next", "Play next", "full", { features: [{ type: "select-options" }] }),
+      buttonTile("repeat_current", "Repeat this song next", { columns: "full" }),
+      tile("volume", "Volume", "full", { features: [{ type: "numeric-input", style: "slider" }] }),
+      tile("master_dimmer", "Master dimmer", "full", { features: [{ type: "numeric-input", style: "slider" }] }),
+      e.mute && {
+        type: "tile",
+        entity: e.mute,
+        name: "Mute",
+        grid_options: { columns: "full" },
+        tap_action: { action: "toggle", confirmation: { text: "Mute or unmute the show audio?" } },
+        icon_tap_action: { action: "toggle", confirmation: { text: "Mute or unmute the show audio?" } },
+      },
+    ]),
+  };
+
+  // ---- Up next ------------------------------------------------------------
+  const upNext = e.next_sequence && {
+    type: "grid",
+    cards: [
+      { type: "heading", heading: "Up next", icon: "mdi:playlist-music" },
+      tile("next_sequence", "Next song", "full"),
+      {
+        type: "markdown",
+        grid_options: { columns: "full" },
+        content: `{%- set q = state_attr('${e.next_sequence}', 'queue') or [] %}
+{%- set total = state_attr('${e.next_sequence}', 'queue_duration') %}
+{%- if q %}
+{%- for name in q[:8] %}
+{{ loop.index }}. {{ name }}
+{%- endfor %}
+
+{% if q | count > 8 %}…and {{ q | count - 8 }} more · {% endif %}
+{%- if total %}{{ (total / 60) | round(0) | int }} min left in this loop{% endif %}
+{%- else %}
+*Nothing queued.*
+{%- endif %}`,
+      },
+    ],
+  };
+
+  // ---- Schedule -----------------------------------------------------------
+  const schedule = e.next_scheduled_show && {
+    type: "grid",
+    cards: keep([
+      { type: "heading", heading: "Schedule", icon: "mdi:calendar-clock" },
+      tile("next_scheduled_show", "Next show"),
+      tile("next_show_start", "Starts"),
+      {
+        type: "markdown",
+        grid_options: { columns: "full" },
+        content: `{%- set shows = state_attr('${e.next_scheduled_show}', 'upcoming') or [] %}
+{%- if shows %}
+| Day | Show | Time |
+|:--|:--|:--|
+{%- for s in shows %}
+{%- set a = as_local(as_datetime(s.start_time | string)) %}
+{%- set b = as_local(as_datetime(s.end_time | string)) if s.end_time else none %}
+| {{ a.strftime('%a %b %-d') }} | {{ s.name }} | {{ a.strftime('%-I:%M %p') }}{% if b %} – {{ b.strftime('%-I:%M %p') }}{% endif %} |
+{%- endfor %}
+{%- else %}
+*No upcoming shows.*
+{%- endif %}`,
+      },
+    ]),
+  };
+
+  // ---- History ------------------------------------------------------------
+  const historyEntities = keep([
+    e.player_status && { entity: e.player_status, name: "Status" },
+    e.active_show && { entity: e.active_show, name: "Show" },
+  ]);
+  const history = historyEntities.length && {
+    type: "grid",
+    column_span: 3,
+    cards: keep([
+      { type: "heading", heading: "Tonight", icon: "mdi:history" },
+      { type: "history-graph", hours_to_show: 6, grid_options: { columns: "full" }, entities: historyEntities },
+      e.current_sequence && {
+        type: "logbook",
+        title: "Songs played",
+        hours_to_show: 6,
+        grid_options: { columns: "full" },
+        target: { entity_id: e.current_sequence },
+      },
+    ]),
+  };
+
+  return {
+    title: display.name,
+    path: slug(display.name),
+    icon: "mdi:string-lights",
+    type: "sections",
+    max_columns: 3,
+    sections: keep([nowPlaying, controls, upNext, schedule, history]),
+  };
+}
+
+/** The whole dashboard for a strategy config ({ display?: string }). */
+export function generateDashboard(config, hass) {
+  const displays = findDisplays(hass);
+  if (displays.length === 0) {
+    return {
+      views: [
+        messageView(
+          "Light-O-Rama",
+          "No Light-O-Rama displays found. Add one under **Settings → Devices & services → Add integration → Light-O-Rama**.",
+        ),
+      ],
+    };
+  }
+  const wanted = config && config.display != null ? String(config.display).trim() : "";
+  if (!wanted) {
+    // One display: just it. Several: one tab per display.
+    return { views: displays.map(buildView) };
+  }
+  const match = displays.find(
+    (d) => d.name.toLowerCase() === wanted.toLowerCase() || slug(d.name) === slug(wanted) || d.id === wanted,
+  );
+  if (!match) {
+    return {
+      views: [
+        messageView(
+          "Light-O-Rama",
+          `No Light-O-Rama display named **${wanted}**. Available: ${displays.map((d) => `**${d.name}**`).join(", ")}.\n\nSet \`display:\` in this dashboard's raw configuration to one of those names.`,
+        ),
+      ],
+    };
+  }
+  return { title: match.name, views: [buildView(match)] };
+}
+
+// Outside a browser (the Node tests) there is no HTMLElement or customElements.
+const Base = typeof HTMLElement === "undefined" ? class {} : HTMLElement;
+
+class LightORamaDashboardStrategy extends Base {
+  static async generate(config, hass) {
+    return generateDashboard(config, hass);
+  }
+}
+
+if (typeof customElements !== "undefined" && !customElements.get("ll-strategy-dashboard-lightorama")) {
+  customElements.define("ll-strategy-dashboard-lightorama", LightORamaDashboardStrategy);
+}

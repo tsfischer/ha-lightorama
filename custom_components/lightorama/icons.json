@@ -1,0 +1,24 @@
+{
+  "entity": {
+    "sensor": {
+      "player_status": {
+        "default": "mdi:play-circle-outline",
+        "state": {
+          "disabled": "mdi:power-off",
+          "idle": "mdi:stop-circle-outline",
+          "starting": "mdi:timer-sand",
+          "waiting_for_trigger": "mdi:gesture-tap-button",
+          "playing": "mdi:play-circle",
+          "paused": "mdi:pause-circle",
+          "shutting_down": "mdi:stop-circle"
+        }
+      },
+      "active_show": { "default": "mdi:string-lights" },
+      "current_sequence": { "default": "mdi:music-note" },
+      "current_sequence_end": { "default": "mdi:timer-sand" },
+      "next_sequence": { "default": "mdi:skip-next" },
+      "next_scheduled_show": { "default": "mdi:calendar-clock" },
+      "next_show_start": { "default": "mdi:calendar-start" }
+    }
+  }
+}

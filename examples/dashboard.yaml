@@ -1,0 +1,164 @@
+# Example Light-O-Rama show dashboard. Uses only built-in Home Assistant cards.
+#
+# To use it: Settings > Dashboards > Add dashboard > "New dashboard from scratch",
+# open it, ⋮ > Edit dashboard > ⋮ > Raw configuration editor, and paste this in.
+# Entity IDs assume the device is named "Light-O-Rama" (the default).
+
+title: Christmas Show
+views:
+  - title: Show
+    path: show
+    icon: mdi:string-lights
+    type: sections
+    max_columns: 3
+    sections:
+      # ------------------------------------------------------------ Now playing
+      - type: grid
+        cards:
+          - type: heading
+            heading: Now playing
+            icon: mdi:music-circle
+
+          # Shown only when HA can't reach the Control Panel.
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: sensor.light_o_rama_player_status
+                state: unavailable
+            card:
+              type: markdown
+              content: >-
+                ⚠️ **Can't reach the show PC.** Check that it's on, the Control Panel is
+                running, and the REST API is enabled.
+
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {%- set status = states('sensor.light_o_rama_player_status') %}
+              {%- set show = states('sensor.light_o_rama_active_show') %}
+              {%- set song = states('sensor.light_o_rama_current_sequence') %}
+              {%- if status in ['playing', 'shutting_down'] and song not in ['unknown', 'unavailable'] %}
+              ## 🎵 {{ song }}
+              {{ show }}{% if status == 'shutting_down' %} · *shutting down*{% endif %}
+              {%- elif status == 'paused' %}
+              ## ⏸️ Paused · {{ song }}
+              {{ show }}
+              {%- elif status == 'disabled' %}
+              ## 💤 Player disabled
+              {%- elif status == 'unavailable' %}
+              ## Show PC offline
+              {%- else %}
+              {%- set next = states('sensor.light_o_rama_next_scheduled_show') %}
+              {%- set at = states('sensor.light_o_rama_next_show_starts') | as_datetime %}
+              ## 🌙 No show running
+              {%- if at %}
+              Next up: **{{ next }}**, {{ as_local(at).strftime('%a %-I:%M %p') }}
+              {%- endif %}
+              {%- endif %}
+
+          - type: tile
+            entity: sensor.light_o_rama_player_status
+            name: Status
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.light_o_rama_current_sequence_ends
+            name: Song ends
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.light_o_rama_active_show
+            name: Show
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.light_o_rama_current_sequence
+            name: Song
+            grid_options:
+              columns: 6
+
+      # ---------------------------------------------------------------- Up next
+      - type: grid
+        cards:
+          - type: heading
+            heading: Up next
+            icon: mdi:playlist-music
+          - type: tile
+            entity: sensor.light_o_rama_next_sequence
+            name: Next song
+            grid_options:
+              columns: full
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {%- set q = state_attr('sensor.light_o_rama_next_sequence', 'queue') or [] %}
+              {%- set total = state_attr('sensor.light_o_rama_next_sequence', 'queue_duration') %}
+              {%- if q %}
+              {%- for name in q[:8] %}
+              {{ loop.index }}. {{ name }}
+              {%- endfor %}
+
+              {% if q | count > 8 %}…and {{ q | count - 8 }} more · {% endif %}
+              {%- if total %}{{ (total / 60) | round(0) | int }} min left in this loop{% endif %}
+              {%- else %}
+              *Nothing queued.*
+              {%- endif %}
+
+      # --------------------------------------------------------------- Schedule
+      - type: grid
+        cards:
+          - type: heading
+            heading: Schedule
+            icon: mdi:calendar-clock
+          - type: tile
+            entity: sensor.light_o_rama_next_scheduled_show
+            name: Next show
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.light_o_rama_next_show_starts
+            name: Starts
+            grid_options:
+              columns: 6
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {%- set shows = state_attr('sensor.light_o_rama_next_scheduled_show', 'upcoming') or [] %}
+              {%- if shows %}
+              | Day | Show | Time |
+              |:--|:--|:--|
+              {%- for s in shows %}
+              {%- set a = as_local(as_datetime(s.start_time | string)) %}
+              {%- set b = as_local(as_datetime(s.end_time | string)) if s.end_time else none %}
+              | {{ a.strftime('%a %b %-d') }} | {{ s.name }} | {{ a.strftime('%-I:%M %p') }}{% if b %} – {{ b.strftime('%-I:%M %p') }}{% endif %} |
+              {%- endfor %}
+              {%- else %}
+              *No upcoming shows.*
+              {%- endif %}
+
+      # ---------------------------------------------------------------- History
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: Tonight
+            icon: mdi:history
+          - type: history-graph
+            hours_to_show: 6
+            grid_options:
+              columns: full
+            entities:
+              - entity: sensor.light_o_rama_player_status
+                name: Status
+              - entity: sensor.light_o_rama_active_show
+                name: Show
+          - type: logbook
+            title: Songs played
+            hours_to_show: 6
+            grid_options:
+              columns: full
+            target:
+              entity_id: sensor.light_o_rama_current_sequence

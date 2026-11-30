@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Light-O-Rama Control Panel",
+        "description": "Enable the REST API in the Control Panel under Settings > Integration, then enter the show PC's address and the port you chose there.",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the PC running the Light-O-Rama Control Panel.",
+          "port": "REST API port from Control Panel Settings > Integration."
+        }
+      },
+      "reconfigure": {
+        "title": "Light-O-Rama Control Panel",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the Control Panel. Check the address, port, that the REST API is enabled, and that Windows Firewall allows the port.",
+      "invalid_response": "Something answered, but it doesn't look like the Light-O-Rama REST API.",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This Control Panel is already set up.",
+      "reconfigure_successful": "Updated the Control Panel address."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "player_status": {
+        "name": "Player status",
+        "state": {
+          "disabled": "Disabled",
+          "idle": "Idle",
+          "starting": "Starting",
+          "waiting_for_trigger": "Waiting for trigger",
+          "playing": "Playing",
+          "paused": "Paused",
+          "shutting_down": "Shutting down"
+        }
+      },
+      "active_show": { "name": "Active show" },
+      "current_sequence": { "name": "Current sequence" },
+      "current_sequence_end": { "name": "Current sequence ends" },
+      "next_sequence": { "name": "Next sequence" },
+      "next_scheduled_show": { "name": "Next scheduled show" },
+      "next_show_start": { "name": "Next show starts" }
+    }
+  }
+}

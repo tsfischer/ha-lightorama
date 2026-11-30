@@ -1,0 +1,85 @@
+{
+  "playerMode": "show",
+  "syncMode": "leader",
+  "isLooping": false,
+  "isPlayingVideoMedia": false,
+  "isMuted": false,
+  "volumeLevel": 56,
+  "dimmingLevel": 100,
+  "pendingStopOption": null,
+  "onDemandShowActive": false,
+  "hasVideoMedia": false,
+  "cueList": [],
+  "selectedCues": [],
+  "lastSelectedCueIndex": -1,
+  "playbackState": "stopped",
+  "isPaused": false,
+  "isStopped": true,
+  "activeShow": {
+    "name": "No Show",
+    "startTime": null,
+    "endTime": null,
+    "isShuttingDown": false,
+    "hasStarted": false,
+    "isInitialized": false,
+    "initializePercentComplete": 0,
+    "isPaused": false,
+    "isInterrupted": false,
+    "isStopped": false,
+    "isWaitingForStartTrigger": false,
+    "isOnDemandShow": false
+  },
+  "hasActiveShow": false,
+  "upcomingShows": [
+    {
+      "name": "offhours",
+      "startTime": "2026-11-30T07:00:00-05:00",
+      "endTime": "2026-11-30T17:22:00-05:00",
+      "isShuttingDown": false,
+      "hasStarted": false,
+      "isInitialized": false,
+      "initializePercentComplete": 0,
+      "isPaused": false,
+      "isInterrupted": false,
+      "isStopped": false,
+      "isWaitingForStartTrigger": false,
+      "isOnDemandShow": false
+    },
+    {
+      "name": "Main Show",
+      "startTime": "2026-11-30T17:25:00-05:00",
+      "endTime": "2026-11-30T21:30:00-05:00",
+      "isShuttingDown": false,
+      "hasStarted": false,
+      "isInitialized": false,
+      "initializePercentComplete": 0,
+      "isPaused": false,
+      "isInterrupted": false,
+      "isStopped": false,
+      "isWaitingForStartTrigger": false,
+      "isOnDemandShow": false
+    },
+    {
+      "name": "offhours",
+      "startTime": "2026-12-01T07:00:00-05:00",
+      "endTime": "2026-12-01T17:22:00-05:00",
+      "isShuttingDown": false,
+      "hasStarted": false,
+      "isInitialized": false,
+      "initializePercentComplete": 0,
+      "isPaused": false,
+      "isInterrupted": false,
+      "isStopped": false,
+      "isWaitingForStartTrigger": false,
+      "isOnDemandShow": false
+    }
+  ],
+  "playingQueue": {
+    "items": [],
+    "duration": "00:00:00"
+  },
+  "upcomingQueue": {
+    "items": [],
+    "duration": "00:00:00"
+  }
+}

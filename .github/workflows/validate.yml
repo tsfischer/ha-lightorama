@@ -8,6 +8,9 @@ on:
 jobs:
   hacs:
     name: HACS validation
+    # The HACS action refuses private repos. Skip it until the repo is made
+    # public; it then runs automatically with no change needed here.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

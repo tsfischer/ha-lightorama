@@ -78,6 +78,168 @@ views:
             grid_options:
               columns: 6
 
+          - type: tile
+            entity: lock.light_o_rama_show_controls
+            name: Show controls
+            state_content:
+              - state
+              - unlocked_until
+            grid_options:
+              columns: full
+            # Tapping opens the lock dialog (asks for the PIN if one is set).
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: more-info
+
+      # --------------------------------------------------------------- Controls
+      # This whole section only appears while "Show controls" is unlocked.
+      - type: grid
+        visibility:
+          - condition: state
+            entity: lock.light_o_rama_show_controls
+            state: unlocked
+        cards:
+          - type: heading
+            heading: Controls
+            icon: mdi:shield-lock-open
+            badges:
+              - type: entity
+                entity: lock.light_o_rama_show_controls
+                show_state: true
+                tap_action:
+                  action: toggle
+          - type: tile
+            entity: button.light_o_rama_stop_after_song
+            hide_state: true
+            name: Stop after song
+            grid_options: {columns: 6}
+            tap_action: &press_stop_after
+              action: perform-action
+              perform_action: button.press
+              target: {entity_id: button.light_o_rama_stop_after_song}
+              confirmation:
+                text: >-
+                  End the show after this song finishes? Home Assistant can't restart it.
+                  It can only be restarted from the Light-O-Rama Control Panel on the show PC.
+            icon_tap_action: *press_stop_after
+          - type: tile
+            entity: button.light_o_rama_stop_now
+            hide_state: true
+            name: Stop now
+            color: red
+            grid_options: {columns: 6}
+            tap_action: &press_stop_now
+              action: perform-action
+              perform_action: button.press
+              target: {entity_id: button.light_o_rama_stop_now}
+              confirmation:
+                text: >-
+                  Stop the show RIGHT NOW? Lights and music cut off for anyone watching,
+                  and Home Assistant can't restart it. It can only be restarted from the
+                  Light-O-Rama Control Panel on the show PC.
+            icon_tap_action: *press_stop_now
+          - type: tile
+            entity: button.light_o_rama_pause_after_song
+            visibility:
+              - condition: state
+                entity: sensor.light_o_rama_player_status
+                state_not: paused
+            hide_state: true
+            name: Pause after song
+            grid_options: {columns: 6}
+            tap_action: &press_pause_after
+              action: perform-action
+              perform_action: button.press
+              target: {entity_id: button.light_o_rama_pause_after_song}
+              confirmation:
+                text: Pause the show when this song ends?
+            icon_tap_action: *press_pause_after
+          - type: tile
+            entity: button.light_o_rama_pause_now
+            visibility:
+              - condition: state
+                entity: sensor.light_o_rama_player_status
+                state_not: paused
+            hide_state: true
+            name: Pause now
+            color: amber
+            grid_options: {columns: 6}
+            tap_action: &press_pause_now
+              action: perform-action
+              perform_action: button.press
+              target: {entity_id: button.light_o_rama_pause_now}
+              confirmation:
+                text: Pause the show RIGHT NOW? Viewers will see it freeze.
+            icon_tap_action: *press_pause_now
+          - type: tile
+            entity: button.light_o_rama_resume
+            # Takes the Pause buttons' place while the show is paused.
+            visibility:
+              - condition: state
+                entity: sensor.light_o_rama_player_status
+                state: paused
+            hide_state: true
+            name: Resume
+            color: green
+            grid_options: {columns: full}
+            tap_action: &press_resume
+              action: perform-action
+              perform_action: button.press
+              target: {entity_id: button.light_o_rama_resume}
+            icon_tap_action: *press_resume
+          - type: tile
+            entity: button.light_o_rama_skip_forward
+            hide_state: true
+            name: Skip song
+            grid_options: {columns: full}
+            tap_action: &press_skip
+              action: perform-action
+              perform_action: button.press
+              target: {entity_id: button.light_o_rama_skip_forward}
+              confirmation:
+                text: Skip to the next song now?
+            icon_tap_action: *press_skip
+          - type: tile
+            entity: select.light_o_rama_play_next
+            name: Play next
+            grid_options: {columns: full}
+            features:
+              - type: select-options
+          - type: tile
+            entity: button.light_o_rama_repeat_current_song
+            hide_state: true
+            name: Repeat this song next
+            grid_options: {columns: full}
+            tap_action: &press_repeat
+              action: perform-action
+              perform_action: button.press
+              target: {entity_id: button.light_o_rama_repeat_current_song}
+            icon_tap_action: *press_repeat
+          - type: tile
+            entity: number.light_o_rama_volume
+            name: Volume
+            grid_options: {columns: full}
+            features:
+              - type: numeric-input
+                style: slider
+          - type: tile
+            entity: number.light_o_rama_master_dimmer
+            name: Master dimmer
+            grid_options: {columns: full}
+            features:
+              - type: numeric-input
+                style: slider
+          - type: tile
+            entity: switch.light_o_rama_mute
+            name: Mute
+            grid_options: {columns: full}
+            tap_action: &toggle_mute
+              action: toggle
+              confirmation:
+                text: Mute or unmute the show audio?
+            icon_tap_action: *toggle_mute
+
       # ---------------------------------------------------------------- Up next
       - type: grid
         cards:

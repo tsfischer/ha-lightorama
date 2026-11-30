@@ -160,10 +160,17 @@ class MockPlayer:
         now_fn: Callable[[], datetime] | None = None,
         mode: str = "show",
         auto_schedule: bool = True,
+        command_lag: float = 0.0,
     ) -> None:
         self.now_fn = now_fn or (lambda: datetime.now().astimezone())
         self.mode = mode
         self.auto_schedule = auto_schedule
+        # Real Control Panels apply commands a beat after acknowledging them:
+        # for this many seconds after a command, /status still reports the
+        # state from just before it.
+        self.command_lag = command_lag
+        self._stale_status: dict[str, Any] | None = None
+        self._stale_until: datetime | None = None
         self.volume = 56
         self.dimming = 100
         self.muted = False
@@ -412,6 +419,13 @@ class MockPlayer:
         self._end_show()
         self._start_show(ShowInstance(name, None, None, on_demand=True), self.now_fn())
 
+    def resume_schedule(self) -> None:
+        """Forget shows stopped by hand, so the current scheduled show (if any)
+        starts again with its normal end time. Stands in for restarting it in
+        the real Control Panel, which the REST API can't do."""
+        self._stopped.clear()
+        self.advance()
+
     def set_mode(self, mode: str) -> None:
         if mode not in ("disabled", "show", "live"):
             raise MockError(400, f"Invalid mode {mode}")
@@ -603,6 +617,9 @@ def create_app(player: MockPlayer | None = None) -> web.Application:
     @web.middleware
     async def simulate(request: web.Request, handler: Callable[..., Any]) -> web.StreamResponse:
         player.advance()
+        if player.command_lag and request.method in ("PUT", "POST") and request.path.startswith("/v1/"):
+            player._stale_status = player.status()
+            player._stale_until = player.now_fn() + timedelta(seconds=player.command_lag)
         try:
             return await handler(request)
         except MockError as err:
@@ -613,6 +630,8 @@ def create_app(player: MockPlayer | None = None) -> web.Application:
 
     @routes.get("/v1/player/status")
     async def status(_: web.Request) -> web.Response:
+        if player._stale_until is not None and player.now_fn() < player._stale_until:
+            return web.json_response(player._stale_status)
         return web.json_response(player.status())
 
     @routes.get("/v1/player/isMuted")
@@ -720,7 +739,8 @@ def create_app(player: MockPlayer | None = None) -> web.Application:
                 "lastTrigger": player.last_trigger,
                 "helpers": [
                     "PUT /mock/mode/{disabled|show|live}",
-                    "PUT /mock/startShow/{name}   (on-demand show)",
+                    "PUT /mock/startShow/{name}   (on-demand show, no end time)",
+                    "PUT /mock/resumeSchedule     (restart a scheduled show you stopped)",
                     "PUT /mock/endShow",
                 ],
             }
@@ -734,6 +754,11 @@ def create_app(player: MockPlayer | None = None) -> web.Application:
     @routes.put("/mock/startShow/{name}")
     async def mock_start(r: web.Request) -> web.Response:
         player.start_on_demand(r.match_info["name"])
+        return ok()
+
+    @routes.put("/mock/resumeSchedule")
+    async def mock_resume_schedule(_: web.Request) -> web.Response:
+        player.resume_schedule()
         return ok()
 
     @routes.put("/mock/endShow")
@@ -773,6 +798,13 @@ def main() -> None:
     parser.add_argument("--fake-now", help="Start the clock at HH:MM[:SS] today, or a full ISO datetime")
     parser.add_argument("--speed", type=float, default=1.0, help="Clock speed multiplier")
     parser.add_argument("--no-schedule", action="store_true", help="Don't auto-start scheduled shows")
+    parser.add_argument(
+        "--command-lag",
+        type=float,
+        default=1.0,
+        help="Seconds after a command during which /status still shows the old state (like a real "
+        "Control Panel). 0 = instant.",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -780,6 +812,7 @@ def main() -> None:
         now_fn=_make_clock(args.fake_now, args.speed),
         mode=args.mode,
         auto_schedule=not args.no_schedule,
+        command_lag=args.command_lag,
     )
     web.run_app(create_app(player), host=args.host, port=args.port)
 

@@ -1,0 +1,64 @@
+play_override:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: lightorama
+    override:
+      required: true
+      example: "All Lights Off"
+      selector:
+        text:
+
+play_cue:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: lightorama
+    cue:
+      required: true
+      example: "Warm White Wash"
+      selector:
+        text:
+
+fire_trigger:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: lightorama
+    network:
+      required: true
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 15
+          mode: box
+    unit:
+      required: true
+      example: "0A"
+      selector:
+        text:
+    circuit:
+      required: true
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 512
+          mode: box
+
+set_queue:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: lightorama
+    sequences:
+      required: true
+      example: '["04Frosty", "06FelizNavidad"]'
+      selector:
+        text:
+          multiple: true

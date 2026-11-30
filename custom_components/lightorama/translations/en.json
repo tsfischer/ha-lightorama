@@ -45,12 +45,184 @@
           "shutting_down": "Shutting down"
         }
       },
-      "active_show": { "name": "Active show" },
-      "current_sequence": { "name": "Current sequence" },
-      "current_sequence_end": { "name": "Current sequence ends" },
-      "next_sequence": { "name": "Next sequence" },
-      "next_scheduled_show": { "name": "Next scheduled show" },
-      "next_show_start": { "name": "Next show starts" }
+      "active_show": {
+        "name": "Active show"
+      },
+      "current_sequence": {
+        "name": "Current sequence"
+      },
+      "current_sequence_end": {
+        "name": "Current sequence ends"
+      },
+      "next_sequence": {
+        "name": "Next sequence"
+      },
+      "next_scheduled_show": {
+        "name": "Next scheduled show"
+      },
+      "next_show_start": {
+        "name": "Next show starts"
+      }
+    },
+    "lock": {
+      "show_controls": {
+        "name": "Show controls"
+      }
+    },
+    "button": {
+      "stop_now": {
+        "name": "Stop now"
+      },
+      "stop_after_song": {
+        "name": "Stop after song"
+      },
+      "pause_now": {
+        "name": "Pause now"
+      },
+      "pause_after_song": {
+        "name": "Pause after song"
+      },
+      "resume": {
+        "name": "Resume"
+      },
+      "skip_forward": {
+        "name": "Skip forward"
+      },
+      "repeat_current": {
+        "name": "Repeat current song"
+      }
+    },
+    "select": {
+      "play_next": {
+        "name": "Play next"
+      }
+    },
+    "number": {
+      "volume": {
+        "name": "Volume"
+      },
+      "master_dimmer": {
+        "name": "Master dimmer"
+      }
+    },
+    "switch": {
+      "mute": {
+        "name": "Mute"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Show controls",
+        "description": "Commands to the show only work while the \"Show controls\" lock is unlocked. It re-locks by itself after the time below, and whenever Home Assistant restarts or these options change.",
+        "data": {
+          "pin": "Unlock PIN",
+          "relock_seconds": "Re-lock after"
+        },
+        "data_description": {
+          "pin": "Optional, 4-10 digits. Leave blank to unlock with a single tap.",
+          "relock_seconds": "Seconds until show controls lock again after being unlocked."
+        }
+      }
+    },
+    "error": {
+      "invalid_pin": "The PIN must be 4-10 digits, or blank for no PIN."
+    }
+  },
+  "exceptions": {
+    "controls_locked": {
+      "message": "Show controls are locked. Unlock \"Show controls\" first."
+    },
+    "wrong_pin": {
+      "message": "Wrong PIN."
+    },
+    "command_failed": {
+      "message": "The Light-O-Rama Control Panel rejected the command: {error}"
+    },
+    "unknown_sequence": {
+      "message": "No sequence named \"{name}\" in the running show."
+    },
+    "override_not_found": {
+      "message": "No override named \"{name}\". Available: {available}"
+    },
+    "cue_not_found": {
+      "message": "No active cue named \"{name}\". Available: {available}"
+    },
+    "entry_not_loaded": {
+      "message": "That Light-O-Rama Control Panel isn't set up or isn't loaded."
+    },
+    "entry_required": {
+      "message": "More than one Light-O-Rama Control Panel is set up; choose which one."
+    },
+    "not_available_now": {
+      "message": "\"{name}\" isn't available right now (for example, Resume only works while the show is paused)."
+    }
+  },
+  "services": {
+    "play_override": {
+      "name": "Play override",
+      "description": "Immediately plays one of the running show's override sequences, interrupting the current song. Requires show controls to be unlocked.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Control Panel",
+          "description": "Which Control Panel. Optional if you only have one."
+        },
+        "override": {
+          "name": "Override",
+          "description": "Name of the override as shown in the Show Editor."
+        }
+      }
+    },
+    "play_cue": {
+      "name": "Play cue",
+      "description": "Plays a cue in the Cue List Player. Requires show controls to be unlocked.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Control Panel",
+          "description": "Which Control Panel. Optional if you only have one."
+        },
+        "cue": {
+          "name": "Cue",
+          "description": "Name of an active cue."
+        }
+      }
+    },
+    "fire_trigger": {
+      "name": "Fire trigger",
+      "description": "Does the same as a physical trigger input (start trigger or interactive group). Requires show controls to be unlocked.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Control Panel",
+          "description": "Which Control Panel. Optional if you only have one."
+        },
+        "network": {
+          "name": "Network",
+          "description": "0 = Regular, 1 = Aux A, 2 = Aux B, … (or a name like AuxA)."
+        },
+        "unit": {
+          "name": "Unit ID",
+          "description": "Controller unit ID in hex, 01-F0 (e.g. 0A)."
+        },
+        "circuit": {
+          "name": "Circuit",
+          "description": "Circuit number, 1-512."
+        }
+      }
+    },
+    "set_queue": {
+      "name": "Set song queue",
+      "description": "Replaces the upcoming queue with these songs, in order. The current song keeps playing. Requires show controls to be unlocked.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Control Panel",
+          "description": "Which Control Panel. Optional if you only have one."
+        },
+        "sequences": {
+          "name": "Songs",
+          "description": "Sequence names, in play order."
+        }
+      }
     }
   }
 }

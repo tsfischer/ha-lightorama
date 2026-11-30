@@ -3,7 +3,8 @@
 A custom integration that reads the status of a [Light-O-Rama](https://www.lightorama.com/) Control Panel
 through its [REST API](https://www1.lightorama.com/help/rest-api-reference.htm).
 
-**Status: read-only.** It shows what the show is doing; it doesn't control it (yet).
+It shows what the show is doing, and it can control the show. Every control is behind a show-control
+lock, so a stray tap can't disrupt a show people are watching.
 
 ## Entities
 
@@ -25,6 +26,49 @@ The integration polls `GET /v1/player/status` every 5 seconds. If the show PC is
 Played and remaining time aren't exposed as attributes on purpose. They change every poll and would
 fill the recorder database. Use the `…_ends` timestamp sensor for countdowns.
 
+## Show controls
+
+Controls are **refused unless `lock.light_o_rama_show_controls` is unlocked**. The integration enforces
+this for every command, whether it comes from a dashboard, the device page, an automation, a script or
+a voice assistant.
+
+- **Unlocking.** Unlock the "Show controls" lock. To require a PIN (4–10 digits), set one under
+  **Settings → Devices & services → Light-O-Rama → Configure**. Leave the PIN blank to unlock with a tap.
+- **Re-locking.** It locks again by itself after 2 minutes (configurable). It also re-locks when Home
+  Assistant restarts or the options change, and you can lock it by hand. Using a control doesn't
+  extend the window.
+
+| Entity | What it does |
+| --- | --- |
+| `button.light_o_rama_stop_now` / `…_stop_after_song` | Stop the show (shutdown) now, or when the current song ends |
+| `button.light_o_rama_pause_now` / `…_pause_after_song` | Pause now, or when the current song ends |
+| `button.light_o_rama_resume` | Resume. Only available while the show is paused |
+| `button.light_o_rama_skip_forward` | Skip to the next song |
+| `button.light_o_rama_repeat_current_song` | Queue the current song to play again next |
+| `select.light_o_rama_play_next` | Shows the next song. Pick another to play it next |
+| `number.light_o_rama_volume` / `number.light_o_rama_master_dimmer` | Master volume and master light dimmer, 0–100 % |
+| `switch.light_o_rama_mute` | Mute audio |
+
+| Action | What it does |
+| --- | --- |
+| `lightorama.play_override` | Play an override sequence by name right away |
+| `lightorama.play_cue` | Play a cue by name (Cue List mode) |
+| `lightorama.fire_trigger` | Fire a trigger: network (0–15 or `AuxA`…), unit (hex `01`–`F0`), circuit (1–512) |
+| `lightorama.set_queue` | Replace the upcoming queue with a list of song names |
+
+An automation that needs to control the show takes the same two steps on purpose:
+
+```yaml
+- action: lock.unlock
+  target: { entity_id: lock.light_o_rama_show_controls }
+  data: { code: "1234" }   # only if you set a PIN
+- action: button.press
+  target: { entity_id: button.light_o_rama_stop_after_song }
+```
+
+The REST API has no command for starting a show or switching the player mode, so the integration
+can't do those either.
+
 ## Installation (HACS)
 
 1. In HACS, open **⋮ → Custom repositories**, add this repository's GitHub URL, and choose category **Integration**.
@@ -44,7 +88,8 @@ The REST API has no authentication and uses plain HTTP, so keep it on your home 
 
 [`examples/dashboard.yaml`](examples/dashboard.yaml) is a complete show dashboard. It has these sections:
 
-- **Now playing:** current song and show, a countdown to the end of the song, and an offline warning.
+- **Now playing:** current song and show, a countdown to the end of the song, an offline warning, and the Show controls lock.
+- **Controls:** this section only appears while the controls are unlocked. Stop, pause, skip and mute ask "Are you sure?" first.
 - **Up next:** the next song, the queue, and the time left in the loop.
 - **Schedule:** the next show and a table of the upcoming week.
 - **Tonight:** a status history and a log of the songs played.
@@ -75,7 +120,8 @@ uv run --with aiohttp mock_server/lor_mock.py --port 8888 --fake-now 17:29:30  #
 uv run --with aiohttp mock_server/lor_mock.py --port 8888 --speed 20           # 20x speed
 ```
 
-Mock-only helpers: `PUT /mock/mode/{disabled|show|live}`, `PUT /mock/startShow/{name}`,
+Mock-only helpers: `PUT /mock/mode/{disabled|show|live}`, `PUT /mock/startShow/{name}`, `PUT /mock/resumeSchedule`
+(restarts a scheduled show you stopped, standing in for the Control Panel),
 `PUT /mock/endShow`, `GET /mock`.
 
 ### A throwaway Home Assistant for development

@@ -13,12 +13,90 @@
           "shutting_down": "mdi:stop-circle"
         }
       },
-      "active_show": { "default": "mdi:string-lights" },
-      "current_sequence": { "default": "mdi:music-note" },
-      "current_sequence_end": { "default": "mdi:timer-sand" },
-      "next_sequence": { "default": "mdi:skip-next" },
-      "next_scheduled_show": { "default": "mdi:calendar-clock" },
-      "next_show_start": { "default": "mdi:calendar-start" }
+      "active_show": {
+        "default": "mdi:string-lights"
+      },
+      "current_sequence": {
+        "default": "mdi:music-note"
+      },
+      "current_sequence_end": {
+        "default": "mdi:timer-sand"
+      },
+      "next_sequence": {
+        "default": "mdi:skip-next"
+      },
+      "next_scheduled_show": {
+        "default": "mdi:calendar-clock"
+      },
+      "next_show_start": {
+        "default": "mdi:calendar-start"
+      }
+    },
+    "lock": {
+      "show_controls": {
+        "default": "mdi:shield-lock",
+        "state": {
+          "unlocked": "mdi:shield-lock-open"
+        }
+      }
+    },
+    "button": {
+      "stop_now": {
+        "default": "mdi:stop"
+      },
+      "stop_after_song": {
+        "default": "mdi:stop-circle-outline"
+      },
+      "pause_now": {
+        "default": "mdi:pause"
+      },
+      "pause_after_song": {
+        "default": "mdi:pause-circle-outline"
+      },
+      "resume": {
+        "default": "mdi:play"
+      },
+      "skip_forward": {
+        "default": "mdi:skip-next"
+      },
+      "repeat_current": {
+        "default": "mdi:repeat-once"
+      }
+    },
+    "select": {
+      "play_next": {
+        "default": "mdi:playlist-play"
+      }
+    },
+    "number": {
+      "volume": {
+        "default": "mdi:volume-high"
+      },
+      "master_dimmer": {
+        "default": "mdi:brightness-6"
+      }
+    },
+    "switch": {
+      "mute": {
+        "default": "mdi:volume-high",
+        "state": {
+          "on": "mdi:volume-off"
+        }
+      }
+    }
+  },
+  "services": {
+    "play_override": {
+      "service": "mdi:alert-octagram"
+    },
+    "play_cue": {
+      "service": "mdi:playlist-play"
+    },
+    "fire_trigger": {
+      "service": "mdi:gesture-tap-button"
+    },
+    "set_queue": {
+      "service": "mdi:playlist-edit"
     }
   }
 }

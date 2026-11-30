@@ -140,8 +140,34 @@ def _items(queue: Any, *, keep_start: bool = True) -> tuple[LorSequence, ...]:
 
 
 @dataclass(frozen=True)
+class MainSequence:
+    """A musical sequence of the running show (GET /v1/player/mainSequences).
+
+    item_id is NOT permanent: it changes every time the show starts.
+    """
+
+    name: str
+    item_id: str
+    duration: timedelta | None = None
+
+    @classmethod
+    def from_api(cls, data: dict[str, Any]) -> MainSequence | None:
+        if not data.get("itemId") or not data.get("name"):
+            return None
+        return cls(
+            name=str(data["name"]),
+            item_id=str(data["itemId"]),
+            duration=parse_timespan(data.get("duration")),
+        )
+
+
+def parse_main_sequences(data: list[dict[str, Any]]) -> tuple[MainSequence, ...]:
+    return tuple(seq for item in data if (seq := MainSequence.from_api(item)) is not None)
+
+
+@dataclass(frozen=True)
 class LorStatus:
-    """Parsed GET /v1/player/status."""
+    """Parsed GET /v1/player/status (+ the running show's song list)."""
 
     player_mode: str
     playback_state: str
@@ -157,6 +183,8 @@ class LorStatus:
     playing: tuple[LorSequence, ...]
     upcoming: tuple[LorSequence, ...]
     upcoming_duration: timedelta | None
+    # Filled in by the coordinator from a separate call, once per show start.
+    main_sequences: tuple[MainSequence, ...] = ()
     # The untouched response, for diagnostics. Excluded from == so that
     # ever-changing fields like playedDuration don't count as "changed".
     raw: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
@@ -185,6 +213,23 @@ class LorStatus:
             upcoming_duration=parse_timespan((data.get("upcomingQueue") or {}).get("duration")),
             raw=data,
         )
+
+    @property
+    def show_key(self) -> tuple[str, datetime | None] | None:
+        """Identifies one run of a show (song itemIds are only valid within it)."""
+        if self.player_mode != "show" or self.active_show is None:
+            return None
+        return (self.active_show.name, self.active_show.start_time)
+
+    def sequence_choices(self) -> dict[str, MainSequence]:
+        """Display name → sequence, with duplicate names made unique."""
+        choices: dict[str, MainSequence] = {}
+        for seq in self.main_sequences:
+            label, n = seq.name, 2
+            while label in choices:
+                label, n = f"{seq.name} ({n})", n + 1
+            choices[label] = seq
+        return choices
 
     @property
     def current_sequence(self) -> LorSequence | None:

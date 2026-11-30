@@ -1,10 +1,42 @@
 # Light-O-Rama for Home Assistant
 
-A custom integration that reads the status of a [Light-O-Rama](https://www.lightorama.com/) Control Panel
-through its [REST API](https://www1.lightorama.com/help/rest-api-reference.htm).
+A Home Assistant integration for the [Light-O-Rama](https://www.lightorama.com/) (Lightorama) Control
+Panel, for Christmas, Halloween or any holiday light show. Through the Control Panel's
+[REST API](https://www1.lightorama.com/help/rest-api-reference.htm) it shows what your display is doing
+(the current and next song, and the running and upcoming shows), and it can control it. Every control
+is behind a lock, so a stray tap can't disrupt a show people are watching.
 
-It shows what the show is doing, and it can control the show. Every control is behind a show-control
-lock, so a stray tap can't disrupt a show people are watching.
+## Installation
+
+<!-- ha-marketplace:exclude-start -->
+### Home Assistant 2026.11 and newer (Marketplace)
+
+1. Go to **Settings → Marketplace**. You need an administrator account. On your first visit, accept
+   the notice about community content.
+2. Select **Add from link** (upper right). Under **GitHub link**, enter `tsfischer/ha-lightorama`, then
+   select **Add**. The first time, the Marketplace asks you to connect a GitHub account; follow its
+   steps.
+3. Open **Light-O-Rama** in the list, select **Install**, then **Install** again.
+4. If the Marketplace says a restart is needed, use the repair under **Settings → System → Repairs**.
+
+### Home Assistant 2026.10 and older (HACS)
+
+1. In HACS, open **⋮ → Custom repositories**. Add `https://github.com/tsfischer/ha-lightorama`, choose
+   the type **Integration**, and select **Add**.
+2. Install **Light-O-Rama**, then restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+Then set up the Control Panel and add the integration.
+
+## Control Panel setup
+
+1. In the Light-O-Rama Control Panel, open **Settings → Integration** and enable the **REST API**. Pick a port.
+2. Allow that port through Windows Firewall on the show PC (inbound TCP).
+3. Give the show PC a fixed IP (a DHCP reservation works).
+4. In Home Assistant, go to **Settings → Devices & services → Add integration → Light-O-Rama**. Enter a
+   display name, the show PC's IP, and that port. Add the integration once per display.
+
+The REST API has no authentication and uses plain HTTP, so keep it on your home network.
 
 ## Displays
 
@@ -81,21 +113,6 @@ An automation that needs to control the show takes the same two steps on purpose
 The REST API has no command for starting a show or switching the player mode, so the integration
 can't do those either.
 
-## Installation (HACS)
-
-1. In HACS, open **⋮ → Custom repositories**, add `https://github.com/tsfischer/ha-lightorama`, and choose category **Integration**.
-2. Install **Light-O-Rama**, then restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → Light-O-Rama**.
-
-## Control Panel setup
-
-1. In the Light-O-Rama Control Panel, open **Settings → Integration** and enable the **REST API**. Pick a port.
-2. Allow that port through Windows Firewall on the show PC (inbound TCP).
-3. Give the show PC a fixed IP (a DHCP reservation works).
-4. In Home Assistant, enter the show PC's IP and that port.
-
-The REST API has no authentication and uses plain HTTP, so keep it on your home network.
-
 ## Dashboard
 
 The integration includes a **dashboard strategy**, which builds a complete dashboard for a display.
@@ -127,6 +144,7 @@ updating the integration, updates the dashboard with no copying. It uses only bu
 change it, choose **⋮ → Edit dashboard → ⋮ → Take control**. That turns it into a normal dashboard you
 edit yourself, but from then on it no longer updates itself.
 
+<!-- ha-marketplace:exclude-start -->
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/).
@@ -181,6 +199,7 @@ The strategy is plain JavaScript (`custom_components/lightorama/frontend/lightor
 
 `tests/fixtures/` holds trimmed real Control Panel responses (GUIDs regenerated). The parser is
 tested against them as well as the mock.
+<!-- ha-marketplace:exclude-end -->
 
 ## License
 

@@ -71,7 +71,7 @@ can't do those either.
 
 ## Installation (HACS)
 
-1. In HACS, open **⋮ → Custom repositories**, add this repository's GitHub URL, and choose category **Integration**.
+1. In HACS, open **⋮ → Custom repositories**, add `https://github.com/tsfischer/ha-lightorama`, and choose category **Integration**.
 2. Install **Light-O-Rama**, then restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration → Light-O-Rama**.
 
@@ -147,3 +147,7 @@ refresh the browser.
 
 `tests/fixtures/` holds trimmed real Control Panel responses (GUIDs regenerated). The parser is
 tested against them as well as the mock.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

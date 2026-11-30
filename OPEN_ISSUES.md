@@ -53,8 +53,7 @@ if a future Light-O-Rama release adds them; the docs say the API "is subject to 
 
 ## 4. Before publishing
 
-- Replace `YOUR_GITHUB_USER` in `manifest.json`. Publishing needs a GitHub repo, because HACS only
-  installs from GitHub.
-- Choose a license.
+- Make the GitHub repo (`tsfischer/ha-lightorama`) public. HACS users can only add public repos.
 - Submit an icon to [home-assistant/brands](https://github.com/home-assistant/brands), then remove
   `ignore: brands` from the CI workflow.
+- Tag a first release (for example `v0.1.0`) so HACS offers a version rather than a commit.

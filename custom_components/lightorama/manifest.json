@@ -1,12 +1,14 @@
 {
   "domain": "lightorama",
   "name": "Light-O-Rama",
-  "codeowners": [],
+  "codeowners": [
+    "@tsfischer"
+  ],
   "config_flow": true,
-  "documentation": "https://github.com/YOUR_GITHUB_USER/ha-lightorama",
+  "documentation": "https://github.com/tsfischer/ha-lightorama",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/YOUR_GITHUB_USER/ha-lightorama/issues",
+  "issue_tracker": "https://github.com/tsfischer/ha-lightorama/issues",
   "requirements": [],
   "version": "0.1.0"
 }

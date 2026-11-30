@@ -13,11 +13,13 @@ is behind a lock, so a stray tap can't disrupt a show people are watching.
 
 1. Go to **Settings → Marketplace**. You need an administrator account. On your first visit, accept
    the notice about community content.
-2. Select **Add from link** (upper right). Under **GitHub link**, enter `tsfischer/ha-lightorama`, then
-   select **Add**. The first time, the Marketplace asks you to connect a GitHub account; follow its
-   steps.
+2. Select **Add from link** (upper right). In **GitHub link**, enter
+   `https://github.com/tsfischer/ha-lightorama`, then select **Add**. The first time, the Marketplace
+   asks you to connect a GitHub account; follow its steps.
 3. Open **Light-O-Rama** in the list, select **Install**, then **Install** again.
 4. If the Marketplace says a restart is needed, use the repair under **Settings → System → Repairs**.
+
+Repositories you've added are listed under **⋮ → Custom repositories**, where you can also remove them.
 
 ### Home Assistant 2026.10 and older (HACS)
 

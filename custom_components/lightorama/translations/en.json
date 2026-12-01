@@ -14,7 +14,7 @@
           "name": "A name for everything this Control Panel runs, like \"Front Yard\". Entity IDs and the dashboard follow it. Keep the default if you only have one display.",
           "host": "IP address or hostname of the PC running the Light-O-Rama Control Panel.",
           "port": "REST API port from Control Panel Settings > Integration.",
-          "pin": "4-10 digits needed to unlock (and lock) this display's show controls. Leave blank to use a single tap. You can change it later under Configure."
+          "pin": "4-10 digits needed to unlock (and lock) this display's show controls. Leave blank to allow unlocking without a PIN. You can change it later under Configure."
         }
       },
       "reconfigure": {
@@ -132,7 +132,7 @@
           "relock_seconds": "Re-lock after"
         },
         "data_description": {
-          "pin": "Optional, 4-10 digits. Leave blank to unlock with a single tap.",
+          "pin": "Optional, 4-10 digits. Leave blank to allow unlocking without a PIN.",
           "relock_seconds": "Seconds until show controls lock again after being unlocked."
         }
       }

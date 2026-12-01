@@ -181,9 +181,10 @@ runs it starts and ends shows and moves through songs. It also accepts the docum
 uv run --with aiohttp mock_server/lor_mock.py --port 8888                     # real time
 uv run --with aiohttp mock_server/lor_mock.py --port 8888 --fake-now 17:29:30  # just before the evening show
 uv run --with aiohttp mock_server/lor_mock.py --port 8888 --speed 20           # 20x speed
+uv run --with aiohttp mock_server/lor_mock.py --port 8888 --run-show "Main Show:120"  # a show running now, on the real clock
 ```
 
-Mock-only helpers: `PUT /mock/mode/{disabled|show|live}`, `PUT /mock/startShow/{name}`, `PUT /mock/resumeSchedule`
+Mock-only helpers: `PUT /mock/mode/{disabled|show|live}`, `PUT /mock/startShow/{name}`, `PUT /mock/resumeSchedule`, `PUT /mock/runShow/{name}/{minutes}`
 (restarts a scheduled show you stopped, standing in for the Control Panel),
 `PUT /mock/endShow`, `GET /mock`.
 

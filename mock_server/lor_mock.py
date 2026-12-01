@@ -449,6 +449,15 @@ class MockPlayer:
         self._end_show()
         self._start_show(ShowInstance(name, None, None, on_demand=True), self.now_fn())
 
+    def run_show(self, name: str, minutes: float) -> None:
+        """Start a show now that ends after `minutes`, like a scheduled show
+        (it has start and end times, unlike an on-demand show). Handy for
+        demos and screenshots on the real clock."""
+        self._require_mode("show")
+        self._end_show()
+        start = self.now_fn().replace(second=0, microsecond=0)
+        self._start_show(ShowInstance(name, start, start + timedelta(minutes=minutes)), self.now_fn())
+
     def resume_schedule(self) -> None:
         """Forget shows stopped by hand, so the current scheduled show (if any)
         starts again with its normal end time. Stands in for restarting it in
@@ -777,6 +786,7 @@ def create_app(player: MockPlayer | None = None) -> web.Application:
                     "PUT /mock/mode/{disabled|show|live}",
                     "PUT /mock/startShow/{name}   (on-demand show, no end time)",
                     "PUT /mock/resumeSchedule     (restart a scheduled show you stopped)",
+                    "PUT /mock/runShow/{name}/{minutes}  (show with times, from now)",
                     "PUT /mock/endShow",
                 ],
             }
@@ -790,6 +800,15 @@ def create_app(player: MockPlayer | None = None) -> web.Application:
     @routes.put("/mock/startShow/{name}")
     async def mock_start(r: web.Request) -> web.Response:
         player.start_on_demand(r.match_info["name"])
+        return ok()
+
+    @routes.put("/mock/runShow/{name}/{minutes}")
+    async def mock_run_show(r: web.Request) -> web.Response:
+        try:
+            minutes = float(r.match_info["minutes"])
+        except ValueError as err:
+            raise MockError(400, "minutes must be a number") from err
+        player.run_show(r.match_info["name"], minutes)
         return ok()
 
     @routes.put("/mock/resumeSchedule")
@@ -835,6 +854,11 @@ def main() -> None:
     parser.add_argument("--speed", type=float, default=1.0, help="Clock speed multiplier")
     parser.add_argument("--no-schedule", action="store_true", help="Don't auto-start scheduled shows")
     parser.add_argument(
+        "--run-show",
+        metavar="NAME:MINUTES",
+        help='Start with a show running from now, e.g. "Main Show:120" (real-clock demos and screenshots)',
+    )
+    parser.add_argument(
         "--command-lag",
         type=float,
         default=1.0,
@@ -850,6 +874,9 @@ def main() -> None:
         auto_schedule=not args.no_schedule,
         command_lag=args.command_lag,
     )
+    if args.run_show:
+        name, _, minutes = args.run_show.rpartition(":")
+        player.run_show(name or "Main Show", float(minutes or 120))
     web.run_app(create_app(player), host=args.host, port=args.port)
 
 

@@ -78,3 +78,15 @@ async def test_scheduled_end_finishes_the_song(lor_server, freezer) -> None:
     freezer.tick(timedelta(minutes=6))
     player.advance()
     assert player.show is None
+
+
+async def test_run_show_from_now(lor_server) -> None:
+    """Mock-only helper for demos: a show with real start/end times, starting now."""
+    _server, player = lor_server
+    player.run_show("Main Show", 120)
+    status = player.status()
+    show = status["activeShow"]
+    assert (status["hasActiveShow"], show["name"], show["isOnDemandShow"]) == (True, "Main Show", False)
+    assert show["startTime"] == "2026-11-30T17:29:00-05:00"  # rounded down to the minute
+    assert show["endTime"] == "2026-11-30T19:29:00-05:00"
+    assert status["playbackState"] == "playing"

@@ -9,6 +9,8 @@ is behind a lock, so a stray tap can't disrupt a show people are watching.
 
 This is an unofficial integration, not affiliated with or endorsed by Light-O-Rama, Inc.
 
+![A display's dashboard: now playing, up next, the schedule, and tonight's history](https://raw.githubusercontent.com/tsfischer/ha-lightorama/main/docs/dashboard.png)
+
 ## Installation
 
 <!-- ha-marketplace:exclude-start -->
@@ -133,6 +135,10 @@ You don't copy or edit any cards. It has these sections:
 - **Up next:** the next song, the queue, and the time left in the loop.
 - **Schedule:** the next show and a table of the upcoming week.
 - **Tonight:** a status history and a log of the songs played.
+
+With show controls unlocked:
+
+![The same dashboard with the Controls section showing](https://raw.githubusercontent.com/tsfischer/ha-lightorama/main/docs/dashboard-controls.png)
 
 To add a display's dashboard:
 

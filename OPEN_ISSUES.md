@@ -16,7 +16,6 @@ Source: https://contributors.home-assistant.io/marketplace/reference/repository-
   `ignore: brands` from the CI workflow. If HA's Devices & services page still shows "icon not
   available", also submit it to [home-assistant/brands](https://github.com/home-assistant/brands)
   under `custom_integrations/lightorama/`. HA 2026.2 only reads icons from there.
-- The HACS action's `images` check may want a picture in the README. A dashboard screenshot would do.
 - Then submit to the default catalog: a pull request to `hacs/default` adding the repo to the
   `integration` list.
 - `render_readme` in `hacs.json` is probably ignored by the Marketplace. It's harmless and still used

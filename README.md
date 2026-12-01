@@ -157,6 +157,10 @@ To add a display's dashboard:
 
    If the name doesn't match a display, the dashboard shows a message listing your displays' names.
 
+If the dashboard shows **"Timeout waiting for strategy element ll-strategy-dashboard-lightorama"**,
+reload the page. The browser loads the dashboard code when the page opens, so that's only needed once
+after installing or updating the integration.
+
 Repeat for each display. If you have only one display, or want one dashboard with a tab per display,
 leave out the `display:` line.
 

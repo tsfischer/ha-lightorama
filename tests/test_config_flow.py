@@ -137,3 +137,40 @@ async def test_entry_without_name_keeps_default_device_name(hass: HomeAssistant,
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.light_o_rama_player_status") is not None
+
+
+async def test_pin_at_setup(hass: HomeAssistant, lor_server) -> None:
+    """A PIN entered when adding the display protects it from the start."""
+    from custom_components.lightorama.const import CONF_PIN, CONF_RELOCK_SECONDS, DEFAULT_RELOCK_SECONDS
+
+    server, _ = lor_server
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_NAME: "Front Yard", CONF_HOST: "127.0.0.1", CONF_PORT: server.port, CONF_PIN: "12"},
+    )
+    assert result["errors"] == {CONF_PIN: "invalid_pin"}
+
+    # Not skipping setup this time: check the lock really requires the PIN.
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_NAME: "Front Yard", CONF_HOST: "127.0.0.1", CONF_PORT: server.port, CONF_PIN: "8642"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    entry = result["result"]
+    assert entry.options == {CONF_PIN: "8642", CONF_RELOCK_SECONDS: DEFAULT_RELOCK_SECONDS}
+    await hass.async_block_till_done()
+    lock = hass.states.get("lock.front_yard_show_controls")
+    assert lock.attributes["pin_required"] is True
+
+
+async def test_no_pin_at_setup(hass: HomeAssistant, lor_server) -> None:
+    from custom_components.lightorama.const import CONF_PIN
+
+    server, _ = lor_server
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    with _skip_setup():
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
+        )
+    assert result["result"].options[CONF_PIN] == ""  # tap to unlock

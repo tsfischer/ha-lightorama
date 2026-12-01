@@ -47,8 +47,18 @@ STEP_USER_SCHEMA = vol.Schema(
         # keep the familiar light_o_rama_* IDs.
         vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
         **_CONNECTION_FIELDS,
+        # Optional, so a live display can be protected from the start. Saved
+        # to the entry's options, where Configure can change it later.
+        vol.Optional(CONF_PIN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
     }
 )
+
+
+def _valid_pin(pin: str) -> bool:
+    """Blank (no PIN) or 4-10 digits."""
+    return not pin or (pin.isdigit() and 4 <= len(pin) <= 10)
+
+
 # Renaming a display later is done with HA's own device rename.
 RECONFIGURE_SCHEMA = vol.Schema(_CONNECTION_FIELDS)
 
@@ -91,6 +101,7 @@ class LorConfigFlow(ConfigFlow, domain=DOMAIN):
             name = user_input[CONF_NAME].strip()
             host = user_input[CONF_HOST].strip()
             port = user_input[CONF_PORT]
+            pin = str(user_input.get(CONF_PIN) or "").strip()
             # The API exposes no serial number, so host:port is our identity.
             await self.async_set_unique_id(f"{host}:{port}")
             self._abort_if_unique_id_configured()
@@ -99,12 +110,15 @@ class LorConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors[CONF_NAME] = "name_required"
             elif self._name_in_use(name):
                 errors[CONF_NAME] = "name_in_use"
+            elif not _valid_pin(pin):
+                errors[CONF_PIN] = "invalid_pin"
             elif (error := await self._validate(host, port)) is not None:
                 errors["base"] = error
             else:
                 return self.async_create_entry(
                     title=name,
                     data={CONF_NAME: name, CONF_HOST: host, CONF_PORT: port},
+                    options={CONF_PIN: pin, CONF_RELOCK_SECONDS: DEFAULT_RELOCK_SECONDS},
                 )
         return self.async_show_form(
             step_id="user",
@@ -161,7 +175,7 @@ class LorOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             pin = str(user_input.get(CONF_PIN) or "").strip()
-            if pin and not (pin.isdigit() and 4 <= len(pin) <= 10):
+            if not _valid_pin(pin):
                 errors[CONF_PIN] = "invalid_pin"
             else:
                 # Saving reloads the entry (see __init__.py), which re-locks controls.

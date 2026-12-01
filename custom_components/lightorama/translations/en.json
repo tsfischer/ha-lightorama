@@ -7,12 +7,14 @@
         "data": {
           "name": "Display name",
           "host": "Host",
-          "port": "Port"
+          "port": "Port",
+          "pin": "Unlock PIN (optional)"
         },
         "data_description": {
           "name": "A name for everything this Control Panel runs, like \"Front Yard\". Entity IDs and the dashboard follow it. Keep the default if you only have one display.",
           "host": "IP address or hostname of the PC running the Light-O-Rama Control Panel.",
-          "port": "REST API port from Control Panel Settings > Integration."
+          "port": "REST API port from Control Panel Settings > Integration.",
+          "pin": "4-10 digits needed to unlock (and lock) this display's show controls. Leave blank to use a single tap. You can change it later under Configure."
         }
       },
       "reconfigure": {
@@ -29,7 +31,8 @@
       "invalid_response": "Something answered, but it doesn't look like the Light-O-Rama REST API.",
       "unknown": "Unexpected error",
       "name_in_use": "Another display already uses this name. Pick a different one.",
-      "name_required": "Enter a display name."
+      "name_required": "Enter a display name.",
+      "invalid_pin": "The PIN must be 4-10 digits, or blank for no PIN."
     },
     "abort": {
       "already_configured": "This Control Panel is already set up.",

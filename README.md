@@ -40,7 +40,8 @@ Then set up the Control Panel and add the integration.
 2. Allow that port through Windows Firewall on the show PC (inbound TCP).
 3. Give the show PC a fixed IP (a DHCP reservation works).
 4. In Home Assistant, go to **Settings → Devices & services → Add integration → Light-O-Rama**. Enter a
-   display name, the show PC's IP, and that port. Add the integration once per display.
+   display name, the show PC's IP, and that port, plus an optional unlock PIN (see Show controls below).
+   Add the integration once per display.
 
 The REST API has no authentication and uses plain HTTP, so keep it on your home network.
 
@@ -83,8 +84,9 @@ Controls are **refused unless `lock.light_o_rama_show_controls` is unlocked**. T
 this for every command, whether it comes from a dashboard, the device page, an automation, a script or
 a voice assistant.
 
-- **Unlocking.** Unlock the "Show controls" lock. To require a PIN (4–10 digits), set one under
-  **Settings → Devices & services → Light-O-Rama → Configure**. Leave the PIN blank to unlock with a tap.
+- **Unlocking.** Unlock the "Show controls" lock. To require a PIN (4–10 digits), enter one when you
+  add the display, or later under **Settings → Devices & services → Light-O-Rama → Configure**. Leave the
+  PIN blank to unlock with a tap.
   With a PIN, Home Assistant also asks for it when you lock by hand, so it's checked then too.
 - **Re-locking.** It locks again by itself after 2 minutes (configurable). It also re-locks when Home
   Assistant restarts or the options change, and you can lock it by hand. Using a control doesn't

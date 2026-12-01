@@ -59,4 +59,8 @@ class LorControlLock(LorEntity, LockEntity):
         self._gate.unlock(kwargs.get(ATTR_CODE))
 
     async def async_lock(self, **kwargs: Any) -> None:
+        # With a PIN set, HA's dialog asks for a code when locking too, so
+        # check it: silently accepting a wrong code would look like a bug.
+        # (Automatic re-locking doesn't come through here and needs no code.)
+        self._gate.check_pin(kwargs.get(ATTR_CODE))
         self._gate.lock()

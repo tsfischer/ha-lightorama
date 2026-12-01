@@ -85,6 +85,7 @@ a voice assistant.
 
 - **Unlocking.** Unlock the "Show controls" lock. To require a PIN (4–10 digits), set one under
   **Settings → Devices & services → Light-O-Rama → Configure**. Leave the PIN blank to unlock with a tap.
+  With a PIN, Home Assistant also asks for it when you lock by hand, so it's checked then too.
 - **Re-locking.** It locks again by itself after 2 minutes (configurable). It also re-locks when Home
   Assistant restarts or the options change, and you can lock it by hand. Using a control doesn't
   extend the window.

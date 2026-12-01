@@ -52,10 +52,15 @@ class ControlGate:
         return self.unlocked_until is not None and dt_util.utcnow() < self.unlocked_until
 
     @callback
-    def unlock(self, code: str | None) -> None:
+    def check_pin(self, code: str | None) -> None:
+        """Raise unless the PIN is right (or none is set)."""
         if self.pin is not None and not hmac.compare_digest((code or "").encode(), self.pin.encode()):
             _LOGGER.warning("Show controls: wrong PIN entered")
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="wrong_pin")
+
+    @callback
+    def unlock(self, code: str | None) -> None:
+        self.check_pin(code)
         self._stop_timer()
         self.unlocked_until = dt_util.utcnow() + self.relock_after
         self._cancel_timer = async_call_later(self._hass, self.relock_after, self._auto_relock)

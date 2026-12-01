@@ -155,9 +155,24 @@ async def test_pin(hass: HomeAssistant, lor_server, freezer) -> None:
     await _unlock(hass, "2468")
     assert hass.states.get(LOCK).state == "unlocked"
 
+    # With a PIN, HA asks for a code when locking too, so it must be the right one.
+    with pytest.raises(ServiceValidationError):
+        await _call(hass, "lock", "lock", {"entity_id": LOCK})  # no code
+    with pytest.raises(ServiceValidationError) as err:
+        await _call(hass, "lock", "lock", {"entity_id": LOCK, "code": "1357"})
+    assert err.value.translation_key == "wrong_pin"
+    assert hass.states.get(LOCK).state == "unlocked"
+    await _call(hass, "lock", "lock", {"entity_id": LOCK, "code": "2468"})
+    assert hass.states.get(LOCK).state == "locked"
+
+    # Automatic re-locking needs no code.
+    await _unlock(hass, "2468")
+    await _tick(hass, freezer, 121)
+    assert hass.states.get(LOCK).state == "locked"
+
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["options"][CONF_PIN] == "**REDACTED**"
-    assert diag["controls_unlocked"] is True
+    assert diag["controls_unlocked"] is False  # re-locked above
 
 
 async def test_options_flow_sets_pin_and_relocks(hass: HomeAssistant, lor_server, freezer) -> None:

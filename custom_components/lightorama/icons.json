@@ -16,6 +16,9 @@
       "active_show": {
         "default": "mdi:string-lights"
       },
+      "active_show_end": {
+        "default": "mdi:calendar-end"
+      },
       "current_sequence": {
         "default": "mdi:music-note"
       },

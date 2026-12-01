@@ -53,6 +53,9 @@
       "active_show": {
         "name": "Active show"
       },
+      "active_show_end": {
+        "name": "Active show ends"
+      },
       "current_sequence": {
         "name": "Current sequence"
       },

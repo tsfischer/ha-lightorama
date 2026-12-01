@@ -48,6 +48,7 @@ async def test_evening(hass: HomeAssistant, lor_server, freezer) -> None:
     assert _state(hass, "active_show").state == STATE_UNKNOWN
     assert _state(hass, "current_sequence").state == STATE_UNKNOWN
     assert _state(hass, "next_sequence").state == STATE_UNKNOWN
+    assert _state(hass, "active_show_ends").state == STATE_UNKNOWN
     assert _state(hass, "next_scheduled_show").state == "Main Show"
     start = dt_util.parse_datetime(_state(hass, "next_show_starts").state)
     assert start == dt_util.parse_datetime("2026-11-30T17:30:00-05:00")
@@ -56,6 +57,8 @@ async def test_evening(hass: HomeAssistant, lor_server, freezer) -> None:
     await _advance(hass, freezer, SCAN_INTERVAL * 3)
     assert _state(hass, "player_status").state == "playing"
     assert _state(hass, "active_show").state == "Main Show"
+    show_ends = dt_util.parse_datetime(_state(hass, "active_show_ends").state)
+    assert show_ends == dt_util.parse_datetime("2026-11-30T21:30:00-05:00")
     current = _state(hass, "current_sequence")
     assert current.state == "01Rockin Around"
     assert current.attributes["media_filename"] == "01Rockin Around.mp3"

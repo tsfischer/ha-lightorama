@@ -99,12 +99,15 @@ export function buildView(display) {
         content: `{%- set status = states('${e.player_status}') %}
 {%- set show = states('${e.active_show}') %}
 {%- set song = states('${e.current_sequence}') %}
+{%- set s_start = state_attr('${e.active_show}', 'start_time') %}
+{%- set s_end = state_attr('${e.active_show}', 'end_time') %}
+{%- set span = (as_local(as_datetime(s_start | string)).strftime('%-I:%M %p') ~ ' – ' ~ as_local(as_datetime(s_end | string)).strftime('%-I:%M %p')) if s_start and s_end else '' %}
 {%- if status in ['playing', 'shutting_down'] and song not in ['unknown', 'unavailable'] %}
 ## 🎵 {{ song }}
-{{ show }}{% if status == 'shutting_down' %} · *shutting down*{% endif %}
+{{ show }}{% if span %} · {{ span }}{% endif %}{% if status == 'shutting_down' %} · *shutting down*{% endif %}
 {%- elif status == 'paused' %}
 ## ⏸️ Paused · {{ song }}
-{{ show }}
+{{ show }}{% if span %} · {{ span }}{% endif %}
 {%- elif status == 'disabled' %}
 ## 💤 Player disabled
 {%- elif status == 'unavailable' %}
@@ -118,10 +121,11 @@ Next up: **{{ next }}**, {{ as_local(at).strftime('%a %-I:%M %p') }}
 {%- endif %}
 {%- endif %}`,
       },
-      tile("player_status", "Status"),
+      tile("current_sequence", "Song"),
       tile("current_sequence_end", "Song ends"),
       tile("active_show", "Show"),
-      tile("current_sequence", "Song"),
+      tile("active_show_end", "Show ends"),
+      tile("player_status", "Status", "full"),
       tile("show_controls", "Show controls", "full", {
         state_content: ["state", "unlocked_until"],
         // Opens the lock dialog, which asks for the PIN if one is set.

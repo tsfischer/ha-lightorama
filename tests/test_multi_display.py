@@ -213,3 +213,30 @@ setTimeout(() => {
         "hasGenerate": "function",
         "extendsCurrentHTMLElement": True,
     }
+
+
+async def test_dashboard_templates_render(hass: HomeAssistant, two_displays, tmp_path: Path) -> None:
+    """Every markdown card the strategy builds renders in HA's real template engine."""
+    from homeassistant.helpers.template import Template
+
+    await hass.config.async_set_time_zone("America/New_York")  # the mocks' local time
+    (dash,) = _run_strategy(tmp_path, _frontend_hass(hass), [{"display": "Front Yard"}])
+
+    def markdown(node):
+        if isinstance(node, dict):
+            if node.get("type") == "markdown":
+                yield node["content"]
+            for value in node.values():
+                yield from markdown(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from markdown(value)
+
+    rendered = [Template(content, hass).async_render(parse_result=False) for content in markdown(dash)]
+    hero = rendered[1]  # [0] is the "can't reach the show PC" card
+    assert "## 🎵 01Rockin Around" in hero
+    assert "Main Show · 5:30 PM – 9:30 PM" in hero
+    queue = next(r for r in rendered if "1. P1offhours" in r)
+    assert "min left in this loop" in queue
+    schedule = next(r for r in rendered if "| Day | Show | Time |" in r)
+    assert "offhours" in schedule

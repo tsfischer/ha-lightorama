@@ -64,6 +64,7 @@ name, so for "Front Yard" read `front_yard` wherever you see `light_o_rama`.
 | --- | --- | --- |
 | `sensor.light_o_rama_player_status` | `disabled`, `idle`, `starting`, `waiting_for_trigger`, `playing`, `paused`, `shutting_down` | `player_mode` (disabled/show/live), `playback_state`, `sync_mode`, `pending_stop_option` |
 | `sensor.light_o_rama_active_show` | Show name, or unknown when no show is running | `start_time`, `end_time`, `on_demand` |
+| `sensor.light_o_rama_active_show_ends` | Timestamp: when the running show is scheduled to end (unknown for on-demand shows) | — |
 | `sensor.light_o_rama_current_sequence` | Sequence name | `media_filename`, `duration` (s), `start_time`, `end_time`, `has_error`, `error_text` |
 | `sensor.light_o_rama_current_sequence_ends` | Timestamp (dashboards show "in 1 minute") | — |
 | `sensor.light_o_rama_next_sequence` | Next sequence name | `estimated_start`, `queue` (names), `queue_length`, `queue_duration` (s) |
@@ -124,7 +125,7 @@ can't do those either.
 The integration includes a **dashboard strategy**, which builds a complete dashboard for a display.
 You don't copy or edit any cards. It has these sections:
 
-- **Now playing:** current song and show, a countdown to the end of the song, an offline warning, and the Show controls lock.
+- **Now playing:** the current song, and the show with its time range. Countdowns to the end of the song and of the show, an offline warning, and the Show controls lock.
 - **Controls:** this section only appears while the controls are unlocked. Stop, pause, skip and mute ask "Are you sure?" first.
 - **Up next:** the next song, the queue, and the time left in the loop.
 - **Schedule:** the next show and a table of the upcoming week.

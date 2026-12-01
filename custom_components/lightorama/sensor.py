@@ -126,6 +126,12 @@ SENSORS: tuple[LorSensorEntityDescription, ...] = (
         attr_fn=lambda s: _show_attrs(s.active_show),
     ),
     LorSensorEntityDescription(
+        # When the running show is scheduled to end (on-demand shows have no end).
+        key="active_show_end",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda s: s.active_show.end_time if s.active_show else None,
+    ),
+    LorSensorEntityDescription(
         key="current_sequence",
         value_fn=lambda s: s.current_sequence.name if s.current_sequence else None,
         attr_fn=_current_attrs,

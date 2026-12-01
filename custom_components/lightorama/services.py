@@ -12,12 +12,12 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from .api import LorApiError
 from .const import DOMAIN
-from .controls import async_run_command
+from .controls import async_run_command, command_error
 from .coordinator import LorConfigEntry, LorCoordinator
 
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
@@ -100,11 +100,7 @@ async def _fetch(fetch):
     try:
         return await fetch()
     except LorApiError as err:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="command_failed",
-            translation_placeholders={"error": str(err)},
-        ) from err
+        raise command_error(err) from err
 
 
 def _find(items: list[dict[str, Any]], name: str) -> dict[str, Any] | None:

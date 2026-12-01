@@ -245,3 +245,24 @@ async def test_dashboard_templates_render(hass: HomeAssistant, two_displays, tmp
     assert "min left in this loop" in queue
     schedule = next(r for r in rendered if "| Day | Show | Time |" in r)
     assert "offhours" in schedule
+
+
+async def test_dashboard_heading_on_demand(
+    hass: HomeAssistant, two_displays, freezer, tmp_path: Path
+) -> None:
+    """On-demand shows have no times; the heading says so instead of looking empty."""
+    from datetime import timedelta
+
+    from homeassistant.helpers.template import Template
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    _, _, front_player, _ = two_displays
+    front_player.start_on_demand("Encore")
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    (dash,) = _run_strategy(tmp_path, _frontend_hass(hass), [{"display": "Front Yard"}])
+    hero = dash["views"][0]["sections"][0]["cards"][2]["content"]
+    rendered = Template(hero, hass).async_render(parse_result=False)
+    assert "Encore · on demand" in rendered

@@ -1,0 +1,141 @@
+{
+  "playerMode": "show",
+  "syncMode": "leader",
+  "playbackState": "playing",
+  "isPaused": false,
+  "isStopped": false,
+  "isLooping": false,
+  "isPlayingVideoMedia": false,
+  "isMuted": false,
+  "volumeLevel": 56,
+  "dimmingLevel": 100,
+  "pendingStopOption": null,
+  "onDemandShowActive": true,
+  "activeShow": {
+    "name": "offhours",
+    "startTime": null,
+    "endTime": null,
+    "isShuttingDown": false,
+    "hasStarted": true,
+    "isInitialized": true,
+    "initializePercentComplete": 0,
+    "isPaused": false,
+    "isInterrupted": false,
+    "isStopped": false,
+    "isWaitingForStartTrigger": false,
+    "isOnDemandShow": true
+  },
+  "hasActiveShow": true,
+  "hasVideoMedia": false,
+  "upcomingShows": [
+    {
+      "name": "offhours",
+      "startTime": "2026-12-01T07:00:00-05:00",
+      "endTime": "2026-12-01T17:27:00-05:00",
+      "isShuttingDown": false,
+      "hasStarted": false,
+      "isInitialized": false,
+      "initializePercentComplete": 0,
+      "isPaused": false,
+      "isInterrupted": false,
+      "isStopped": false,
+      "isWaitingForStartTrigger": false,
+      "isOnDemandShow": false
+    },
+    {
+      "name": "Main Show",
+      "startTime": "2026-12-01T17:30:00-05:00",
+      "endTime": "2026-12-01T21:30:00-05:00",
+      "isShuttingDown": false,
+      "hasStarted": false,
+      "isInitialized": false,
+      "initializePercentComplete": 0,
+      "isPaused": false,
+      "isInterrupted": false,
+      "isStopped": false,
+      "isWaitingForStartTrigger": false,
+      "isOnDemandShow": false
+    }
+  ],
+  "playingQueue": {
+    "items": [
+      {
+        "id": "d8e59ff9-df30-4f5f-ba6c-7cc85f5ce6a7",
+        "itemId": "fab27ee1-27f3-46ee-9a84-48b90af0e060",
+        "name": "01Rockin Around",
+        "hasMediaFile": true,
+        "mediaFilename": "01Rockin Around.mp3",
+        "sequenceSource": "showMusical",
+        "startTime": "2026-11-30T22:05:42.7408281-05:00",
+        "duration": "00:02:03.7800000",
+        "playedDuration": "00:00:44.0258158",
+        "remainingDuration": "00:01:19.7541842",
+        "isPauseOnStart": false,
+        "isPauseOnEnd": false,
+        "isTimeDelay": false,
+        "hasError": false,
+        "errorText": null
+      }
+    ],
+    "duration": "00:02:03.7800000"
+  },
+  "upcomingQueue": {
+    "items": [
+      {
+        "id": "30f0e307-2c18-43d5-b363-3ff293ce4a23",
+        "itemId": "57939818-a8f7-4f09-9ff7-2fc8b46145e7",
+        "name": "P1offhours",
+        "hasMediaFile": true,
+        "mediaFilename": "p1l&l.mp3",
+        "sequenceSource": "showMusical",
+        "startTime": "2026-11-30T22:06:26.9853274-05:00",
+        "duration": "00:00:34.3300000",
+        "playedDuration": "00:00:00",
+        "remainingDuration": "00:00:34.3300000",
+        "isPauseOnStart": false,
+        "isPauseOnEnd": false,
+        "isTimeDelay": false,
+        "hasError": false,
+        "errorText": null
+      },
+      {
+        "id": "407e8397-fd68-4a1a-9cbf-c3071dafc7bf",
+        "itemId": "4d5e9e0d-6d89-46ea-924c-09b0edebbed3",
+        "name": "02ISawThreeShips",
+        "hasMediaFile": true,
+        "mediaFilename": "02I Saw Three Ships.mp3",
+        "sequenceSource": "showMusical",
+        "startTime": "2026-11-30T22:06:26.9853274-05:00",
+        "duration": "00:01:42",
+        "playedDuration": "00:00:00",
+        "remainingDuration": "00:01:42",
+        "isPauseOnStart": false,
+        "isPauseOnEnd": false,
+        "isTimeDelay": false,
+        "hasError": false,
+        "errorText": null
+      },
+      {
+        "id": "7a671daa-feca-4017-86dd-6a2791cafe97",
+        "itemId": "92927672-7526-42b5-8381-3f569742034f",
+        "name": "03Hallalujah",
+        "hasMediaFile": true,
+        "mediaFilename": "03Hallelujah.mp3",
+        "sequenceSource": "showMusical",
+        "startTime": "2026-11-30T22:06:26.9853274-05:00",
+        "duration": "00:04:29",
+        "playedDuration": "00:00:00",
+        "remainingDuration": "00:04:29",
+        "isPauseOnStart": false,
+        "isPauseOnEnd": false,
+        "isTimeDelay": false,
+        "hasError": false,
+        "errorText": null
+      }
+    ],
+    "duration": "01:00:06.2900000"
+  },
+  "cueList": [],
+  "selectedCues": [],
+  "lastSelectedCueIndex": -1
+}

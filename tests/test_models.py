@@ -106,3 +106,39 @@ def test_paused_has_no_end_time() -> None:
     data = load_fixture("status_playing.json")
     data["isPaused"] = True
     assert LorStatus.from_api(data).current_sequence_end is None
+
+
+def test_real_on_demand_show() -> None:
+    """Captured from a real Control Panel: an on-demand show has no times."""
+    status = LorStatus.from_api(load_fixture("status_on_demand.json"))
+    assert status.player_status is PlayerStatus.PLAYING
+    assert status.on_demand_show_active is True
+    show = status.active_show
+    assert show.name == "offhours"
+    assert show.is_on_demand is True
+    assert (show.start_time, show.end_time) == (None, None)
+    assert status.current_sequence.name == "01Rockin Around"
+    assert status.next_sequence.name == "P1offhours"
+    # Scheduled shows are still listed during an on-demand show.
+    assert status.next_scheduled_show(datetime(2026, 11, 30, 22, 7, tzinfo=EST)).name == "offhours"
+
+
+def test_real_paused() -> None:
+    """Captured from a real Control Panel after "Pause now"."""
+    status = LorStatus.from_api(load_fixture("status_paused.json"))
+    assert status.player_status is PlayerStatus.PAUSED
+    assert status.pending_stop_option == "immediately"  # pausing sets it too
+    assert status.current_sequence.name == "P1offhours"
+    assert status.current_sequence_end is None  # no end time while paused
+
+
+def test_real_stopping_after_song() -> None:
+    """Captured from a real Control Panel after "Stop after song"."""
+    status = LorStatus.from_api(load_fixture("status_stopping.json"))
+    assert status.playback_state == "stopping"
+    assert status.player_status is PlayerStatus.SHUTTING_DOWN
+    assert status.pending_stop_option == "afterSong"
+    assert status.next_sequence is None  # the upcoming queue is emptied
+    # endTime is when the stop was requested; the song may run past it.
+    assert status.active_show.end_time == parse_datetime("2026-11-30T22:09:40.4869588-05:00")
+    assert status.current_sequence.name == "02ISawThreeShips"

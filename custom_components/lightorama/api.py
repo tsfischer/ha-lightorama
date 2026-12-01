@@ -22,7 +22,16 @@ type StopOption = Literal["immediately", "aftersong"]
 
 
 class LorApiError(Exception):
-    """The Control Panel answered, but not with what we expected."""
+    """The Control Panel answered, but not with what we expected.
+
+    status is the HTTP status when the Control Panel refused a request. The
+    real API answers 400 for a command it can't carry out and 404 for a read
+    that needs a running show, always with an empty body.
+    """
+
+    def __init__(self, message: str, *, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 class LorConnectionError(LorApiError):
@@ -54,7 +63,10 @@ class LorClient:
                 async with self._session.request(method, url, json=body) as resp:
                     if resp.status >= 400:
                         text = await resp.text()
-                        raise LorApiError(f"HTTP {resp.status} from {method} {path}: {text[:200]}")
+                        raise LorApiError(
+                            f"HTTP {resp.status} from {method} {path}: {text[:200]}".rstrip(": "),
+                            status=resp.status,
+                        )
                     if not want_json:
                         # Replies to commands are undocumented; ignore the body.
                         return None

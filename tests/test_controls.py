@@ -328,3 +328,30 @@ async def test_ui_catches_up_when_control_panel_lags(hass: HomeAssistant, lor_se
     await _tick(hass, freezer, 1)  # follow-up at 2 s: caught up, well before the 5 s poll
     assert hass.states.get(status).state == "paused"
     assert hass.states.get("button.light_o_rama_resume").state != "unavailable"
+
+
+async def test_plain_language_errors(hass: HomeAssistant, lor_server) -> None:
+    """The API gives only a status code; users get a sentence, not "HTTP 404"."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    server, _ = lor_server  # 17:29:50: between shows
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=f"127.0.0.1:{server.port}",
+        data={CONF_HOST: "127.0.0.1", CONF_PORT: server.port},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _unlock(hass)
+
+    # No show running: the Control Panel answers 404 for the song list.
+    with pytest.raises(HomeAssistantError) as err:
+        await _call(hass, DOMAIN, "set_queue", {"sequences": ["04Frosty"]})
+    assert err.value.translation_key == "command_not_possible"
+
+    # Show PC unreachable.
+    await server.close()
+    with pytest.raises(HomeAssistantError) as err:
+        await _call(hass, "number", "set_value", {"entity_id": "number.light_o_rama_volume", "value": 30})
+    assert err.value.translation_key == "cannot_reach"

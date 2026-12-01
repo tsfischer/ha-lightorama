@@ -165,6 +165,12 @@
     },
     "not_available_now": {
       "message": "\"{name}\" isn't available right now (for example, Resume only works while the show is paused)."
+    },
+    "command_not_possible": {
+      "message": "The Light-O-Rama Control Panel couldn't do that right now. For example, no show may be running."
+    },
+    "cannot_reach": {
+      "message": "Couldn't reach the Light-O-Rama Control Panel. Check that the show PC is on and the Control Panel is running."
     }
   },
   "services": {

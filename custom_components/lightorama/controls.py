@@ -23,7 +23,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from .api import LorApiError
+from .api import LorApiError, LorConnectionError
 from .const import DOMAIN
 
 if TYPE_CHECKING:
@@ -103,6 +103,19 @@ class ControlGate:
             listener()
 
 
+def command_error(err: LorApiError) -> HomeAssistantError:
+    """A plain-language error for a failed request (the API gives no details)."""
+    if isinstance(err, LorConnectionError):
+        return HomeAssistantError(translation_domain=DOMAIN, translation_key="cannot_reach")
+    if err.status in (400, 404):
+        return HomeAssistantError(translation_domain=DOMAIN, translation_key="command_not_possible")
+    return HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="command_failed",
+        translation_placeholders={"error": str(err)},
+    )
+
+
 async def async_run_command(
     coordinator: LorCoordinator,
     command: Callable[[], Awaitable[None]],
@@ -112,11 +125,7 @@ async def async_run_command(
     try:
         await command()
     except LorApiError as err:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="command_failed",
-            translation_placeholders={"error": str(err)},
-        ) from err
+        raise command_error(err) from err
     # Refresh immediately (not the debounced async_request_refresh, which
     # holds back a second refresh for 10 s and makes sliders appear to snap back).
     await coordinator.async_refresh()

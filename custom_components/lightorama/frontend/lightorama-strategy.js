@@ -102,6 +102,7 @@ export function buildView(display) {
 {%- set s_start = state_attr('${e.active_show}', 'start_time') %}
 {%- set s_end = state_attr('${e.active_show}', 'end_time') %}
 {%- set span = (as_local(as_datetime(s_start | string)).strftime('%-I:%M %p') ~ ' – ' ~ as_local(as_datetime(s_end | string)).strftime('%-I:%M %p')) if s_start and s_end else '' %}
+{%- if not span and state_attr('${e.active_show}', 'on_demand') %}{% set span = 'on demand' %}{% endif %}
 {%- if status in ['playing', 'shutting_down'] and song not in ['unknown', 'unavailable'] %}
 ## 🎵 {{ song }}
 {{ show }}{% if span %} · {{ span }}{% endif %}{% if status == 'shutting_down' %} · *shutting down*{% endif %}

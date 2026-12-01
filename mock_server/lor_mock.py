@@ -145,6 +145,12 @@ class ShowInstance:
 
 
 class MockError(Exception):
+    """Like the real API: a status code and an empty body (message is only logged).
+
+    Confirmed against a real Control Panel: 400 for a command it can't carry
+    out, 404 for a read that needs a running show when there isn't one.
+    """
+
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
         self.status = status
@@ -193,6 +199,9 @@ class MockPlayer:
         self.paused_at: datetime | None = None
         self.upcoming: list[QueueEntry] = []
         self.pending_stop: str | None = None
+        # What /status reports as pendingStopOption. Real API: "immediately"
+        # after a pause, "afterSong" (capital S) after stop/pause after song.
+        self.pending_option: str | None = None
         self.pending_pause = False
         self.last_cue_index = -1
         self.last_trigger: str | None = None
@@ -240,7 +249,7 @@ class MockPlayer:
         while self.current is not None:
             end = self._current_end()
             if now < end:
-                return
+                break
             if self.pending_stop == "aftersong" or (self.show.end is not None and end >= self.show.end):
                 self._end_show()
                 return
@@ -248,6 +257,20 @@ class MockPlayer:
             if self.pending_pause:
                 self.pending_pause = False
                 self.paused_at = end
+        # Past the scheduled end with a song still playing: LOR lets it finish.
+        if self.current is not None and self.show.end is not None and now >= self.show.end:
+            self._begin_shutdown(self.show.end)
+
+    def _begin_shutdown(self, at: datetime) -> None:
+        """Real API while finishing the last song: isShuttingDown, playbackState
+        "stopping", an empty upcoming queue, and endTime = when shutdown began
+        (the song may run past it)."""
+        if self.show is None or self.show.shutting_down:
+            return
+        self.show.shutting_down = True
+        if self.show.end is None or at < self.show.end:
+            self.show.end = at
+        self.upcoming = []
 
     def _current_end(self) -> datetime:
         assert self.current and self.current_start
@@ -261,6 +284,7 @@ class MockPlayer:
         self.show = inst
         self.pending_stop = None
         self.pending_pause = False
+        self.pending_option = None
         self.paused_at = None
         self.upcoming = []
         self._play_next(start=now)
@@ -278,6 +302,7 @@ class MockPlayer:
         self.upcoming = []
         self.pending_stop = None
         self.pending_pause = False
+        self.pending_option = None
 
     def _play_next(self, start: datetime) -> None:
         if not self.upcoming:
@@ -290,17 +315,17 @@ class MockPlayer:
         for seq in self.sequences:
             if seq.item_id == item_id:
                 return seq
-        raise MockError(404, f"Unknown sequence id {item_id}")
+        raise MockError(400, f"Unknown sequence id {item_id}")
 
     def _require_mode(self, mode: str) -> None:
         if self.mode != mode:
-            # GUESS: the real API's error response is undocumented.
             raise MockError(400, f"Player is not in '{mode}' mode")
 
-    def _require_show(self) -> None:
+    def _require_show(self, *, status: int = 400) -> None:
+        """Commands answer 400 without a show; reads like mainSequences answer 404."""
         self._require_mode("show")
         if self.show is None:
-            raise MockError(400, "No active show")
+            raise MockError(status, "No active show")
 
     # ---- commands --------------------------------------------------------
     def stop(self, option: str) -> None:
@@ -314,8 +339,9 @@ class MockPlayer:
         if option == "immediately":
             self._end_show()
         else:
+            self._begin_shutdown(self.now_fn())
             self.pending_stop = "aftersong"
-            self.show.shutting_down = True
+            self.pending_option = "afterSong"
 
     def pause(self, option: str) -> None:
         if option not in STOP_OPTIONS:
@@ -324,11 +350,14 @@ class MockPlayer:
             return
         if option == "immediately":
             self.paused_at = self.now_fn()
+            self.pending_option = "immediately"
         else:
             self.pending_pause = True
+            self.pending_option = "afterSong"
 
     def resume(self) -> None:
         self.pending_pause = False
+        self.pending_option = None
         if self.paused_at is not None and self.current_start is not None:
             self.current_start += self.now_fn() - self.paused_at
         self.paused_at = None
@@ -343,7 +372,8 @@ class MockPlayer:
             else:
                 self.current = None
             return
-        self._require_show()
+        if self.mode != "show" or self.show is None:
+            return  # real API: 200, nothing happens
         self.paused_at = None
         self._play_next(start=now)
 
@@ -377,7 +407,7 @@ class MockPlayer:
                 self.current_start = self.now_fn()
                 self.paused_at = None
                 return
-        raise MockError(404, f"Unknown override id {override_id}")
+        raise MockError(400, f"Unknown override id {override_id}")
 
     def play_cue(self, cue_id: str) -> None:
         self._require_mode("live")
@@ -387,7 +417,7 @@ class MockPlayer:
                     raise MockError(400, f"Cue {cue['name']} is not active")
                 self._play_cue(i)
                 return
-        raise MockError(404, f"Unknown cue id {cue_id}")
+        raise MockError(400, f"Unknown cue id {cue_id}")
 
     def _play_cue(self, index: int) -> None:
         cue = self.cues[index]
@@ -497,10 +527,13 @@ class MockPlayer:
         # Real quirk: every upcoming item's startTime is "now".
         upcoming_items = [self._entry_json(e, now, 0) for e in self.upcoming]
 
+        # Values seen from a real Control Panel: playing, paused, stopping, stopped.
         if self.current is None:
             state = "stopped"
         elif self.paused:
-            state = "paused"  # GUESS: only "playing"/"stopped" seen so far
+            state = "paused"
+        elif self.show is not None and self.show.shutting_down:
+            state = "stopping"
         else:
             state = "playing"
 
@@ -528,7 +561,7 @@ class MockPlayer:
             "isMuted": self.muted,
             "volumeLevel": self.volume,
             "dimmingLevel": self.dimming,
-            "pendingStopOption": self.pending_stop,
+            "pendingStopOption": self.pending_option,
             "onDemandShowActive": bool(self.show and self.show.on_demand),
             "activeShow": self._show_json(self.show, active=self.show is not None, paused=self.paused),
             "hasActiveShow": self.show is not None,
@@ -548,7 +581,7 @@ class MockPlayer:
         }
 
     def main_sequences(self) -> list[dict[str, Any]]:
-        self._require_show()
+        self._require_show(status=404)  # real API: 404, empty body, without a show
         return [
             {
                 "itemId": s.item_id,
@@ -563,7 +596,7 @@ class MockPlayer:
         ]
 
     def overrides_json(self) -> list[dict[str, Any]]:
-        self._require_show()
+        self._require_show(status=404)
         return [
             {
                 "id": o["id"],
@@ -585,7 +618,9 @@ class MockPlayer:
         ]
 
     def cue_list(self) -> list[dict[str, Any]]:
-        self._require_mode("live")
+        # Real API: in Show mode this is just an empty list (200), not an error.
+        if self.mode != "live":
+            return []
         return [self._cue_json(c) for c in self.cues]
 
 
@@ -623,7 +658,8 @@ def create_app(player: MockPlayer | None = None) -> web.Application:
         try:
             return await handler(request)
         except MockError as err:
-            return web.json_response({"error": str(err)}, status=err.status)
+            _LOGGER.info("%s %s -> %s (%s)", request.method, request.path, err.status, err)
+            return web.Response(status=err.status)
 
     routes = web.RouteTableDef()
     ok = lambda: web.Response(status=200)

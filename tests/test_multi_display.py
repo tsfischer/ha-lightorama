@@ -154,6 +154,11 @@ async def test_dashboard_strategy(hass: HomeAssistant, two_displays, tmp_path: P
         assert headings == ["Now playing", "Controls", "Up next", "Schedule", "Tonight"]
         controls = dash["views"][0]["sections"][1]
         assert controls["visibility"][0]["state"] == "unlocked"  # only while unlocked
+        # Wide-screen layout: Controls spans two columns, gaps get filled.
+        assert controls["column_span"] == 2
+        assert dash["views"][0]["dense_section_placement"] is True
+        badge_entities = [b["entity"] for b in controls["cards"][0]["badges"]]
+        assert badge_entities[0].endswith("_mute") and badge_entities[1].endswith("_show_controls")
 
     # No display chosen: one tab per display.
     assert sorted(v["title"] for v in all_dash["views"]) == ["Chapel", "Front Yard"]

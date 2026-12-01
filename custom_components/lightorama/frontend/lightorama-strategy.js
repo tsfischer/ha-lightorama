@@ -139,15 +139,28 @@ Next up: **{{ next }}**, {{ as_local(at).strftime('%a %-I:%M %p') }}
   const stopWarning =
     "Home Assistant can't restart it. It can only be restarted from the Light-O-Rama Control Panel on the show PC.";
   const notPaused = whenStatus({ state_not: "paused" });
+  // Controls spans two columns on wide screens so it sits beside Now playing
+  // at about the same height (a tall single column left big gaps). Tile
+  // widths are in that 24-column grid; on a phone it folds to 12 columns.
   const controls = e.show_controls && {
     type: "grid",
+    column_span: 2,
     visibility: [{ condition: "state", entity: e.show_controls, state: "unlocked" }],
     cards: keep([
       {
         type: "heading",
         heading: "Controls",
         icon: "mdi:shield-lock-open",
-        badges: [{ type: "entity", entity: e.show_controls, show_state: true, tap_action: { action: "toggle" } }],
+        badges: [
+          e.mute && {
+            type: "entity",
+            entity: e.mute,
+            show_state: false, // icon only: "Off" beside a speaker reads like "sound off"
+            show_icon: true,
+            tap_action: { action: "toggle", confirmation: { text: "Mute or unmute the show audio?" } },
+          },
+          { type: "entity", entity: e.show_controls, show_state: true, tap_action: { action: "toggle" } },
+        ].filter(Boolean),
       },
       buttonTile("stop_after_song", "Stop after song", {
         confirm: `End the show after this song finishes? ${stopWarning}`,
@@ -166,20 +179,13 @@ Next up: **{{ next }}**, {{ as_local(at).strftime('%a %-I:%M %p') }}
         confirm: "Pause the show RIGHT NOW? Viewers will see it freeze.",
       }),
       // Takes the Pause buttons' place while the show is paused.
-      buttonTile("resume", "Resume", { color: "green", columns: "full", visibility: whenStatus({ state: "paused" }) }),
-      buttonTile("skip_forward", "Skip song", { columns: "full", confirm: "Skip to the next song now?" }),
-      tile("play_next", "Play next", "full", { features: [{ type: "select-options" }] }),
-      buttonTile("repeat_current", "Repeat this song next", { columns: "full" }),
-      tile("volume", "Volume", "full", { features: [{ type: "numeric-input", style: "slider" }] }),
-      tile("master_dimmer", "Master dimmer", "full", { features: [{ type: "numeric-input", style: "slider" }] }),
-      e.mute && {
-        type: "tile",
-        entity: e.mute,
-        name: "Mute",
-        grid_options: { columns: "full" },
-        tap_action: { action: "toggle", confirmation: { text: "Mute or unmute the show audio?" } },
-        icon_tap_action: { action: "toggle", confirmation: { text: "Mute or unmute the show audio?" } },
-      },
+      buttonTile("resume", "Resume", { color: "green", columns: 12, visibility: whenStatus({ state: "paused" }) }),
+      buttonTile("skip_forward", "Skip song", { columns: 12, confirm: "Skip to the next song now?" }),
+      buttonTile("repeat_current", "Repeat next", { columns: 12 }),
+      tile("play_next", "Play next", 12, { features: [{ type: "select-options" }] }),
+      tile("volume", "Volume", 6, { features: [{ type: "numeric-input", style: "slider" }] }),
+      tile("master_dimmer", "Dimmer", 6, { features: [{ type: "numeric-input", style: "slider" }] }),
+      // Mute is a badge on the heading.
     ]),
   };
 
@@ -262,6 +268,9 @@ Next up: **{{ next }}**, {{ as_local(at).strftime('%a %-I:%M %p') }}
     path: slug(display.name),
     type: "sections",
     max_columns: 3,
+    // Let later sections fill gaps (e.g. Up next beside Now playing when the
+    // two-column Controls section wraps to its own row on medium screens).
+    dense_section_placement: true,
     sections: keep([nowPlaying, controls, upNext, schedule, history]),
   };
 }

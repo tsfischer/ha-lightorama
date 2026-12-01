@@ -126,7 +126,7 @@ The integration includes a **dashboard strategy**, which builds a complete dashb
 You don't copy or edit any cards. It has these sections:
 
 - **Now playing:** the current song, and the show with its time range. Countdowns to the end of the song and of the show, an offline warning, and the Show controls lock.
-- **Controls:** this section only appears while the controls are unlocked. Stop, pause, skip and mute ask "Are you sure?" first.
+- **Controls:** this section only appears while the controls are unlocked. Mute is the speaker icon on its heading. Stop, pause, skip and mute ask "Are you sure?" first. On wide screens it sits beside Now playing.
 - **Up next:** the next song, the queue, and the time left in the loop.
 - **Schedule:** the next show and a table of the upcoming week.
 - **Tonight:** a status history and a log of the songs played.

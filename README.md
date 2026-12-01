@@ -38,14 +38,27 @@ Then set up the Control Panel and add the integration.
 
 ## Control Panel setup
 
-1. In the Light-O-Rama Control Panel, open **Settings → Integration** and enable the **REST API**. Pick a port.
-2. Allow that port through Windows Firewall on the show PC (inbound TCP).
-3. Give the show PC a fixed IP (a DHCP reservation works).
-4. In Home Assistant, go to **Settings → Devices & services → Add integration → Light-O-Rama**. Enter a
-   display name, the show PC's IP, and that port, plus an optional unlock PIN (see Show controls below).
-   Add the integration once per display.
+First, turn on the Control Panel's REST API. Do this on the show PC, the computer running the
+Light-O-Rama Control Panel:
 
-The REST API has no authentication and uses plain HTTP, so keep it on your home network.
+1. Open the **Light-O-Rama Control Panel**.
+2. Click **Settings** at the bottom of the left-hand menu, then the **Integration** tab.
+3. Turn **REST API** **On**.
+4. Note the **Port** next to it. You'll enter it in Home Assistant. Keep the port shown, or click
+   **Suggest Port** to get a free one.
+
+![Control Panel Settings, Integration tab: REST API switched on, with its port](https://raw.githubusercontent.com/tsfischer/ha-lightorama/main/docs/control-panel-rest-api.png)
+
+Then:
+
+5. Allow that port through Windows Firewall on the show PC (inbound TCP).
+6. Give the show PC a fixed IP address (a DHCP reservation on your router works).
+7. In Home Assistant, go to **Settings → Devices & services → Add integration → Light-O-Rama**. Enter a
+   display name, the show PC's IP address, and the port, plus an optional unlock PIN (see Show controls
+   below). Add the integration once per display.
+
+The REST API has no password and uses plain HTTP, so keep it on your home network. Tested with
+Light-O-Rama Control Panel v6.6.12.
 
 ## Displays
 

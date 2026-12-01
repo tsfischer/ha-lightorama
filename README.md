@@ -1,9 +1,10 @@
 # Light-O-Rama for Home Assistant
 
 A Home Assistant integration for the [Light-O-Rama](https://www.lightorama.com/) (Lightorama) Control
-Panel, for Christmas, Halloween or any holiday light show. Through the Control Panel's
-[REST API](https://www1.lightorama.com/help/rest-api-reference.htm) it shows what your display is doing
-(the current and next song, and the running and upcoming shows), and it can control it. Every control
+Panel: monitor and safely control Christmas, Halloween and holiday light shows.
+
+It uses the Control Panel's [REST API](https://www1.lightorama.com/help/rest-api-reference.htm) to show
+what your display is doing: the current and next song, and the running and upcoming shows. Every control
 is behind a lock, so a stray tap can't disrupt a show people are watching.
 
 ## Installation

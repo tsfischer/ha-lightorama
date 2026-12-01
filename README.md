@@ -140,7 +140,8 @@ With show controls unlocked:
 
 ![The same dashboard with the Controls section showing](https://raw.githubusercontent.com/tsfischer/ha-lightorama/main/docs/dashboard-controls.png)
 
-To add a display's dashboard:
+When you add a display, Home Assistant shows these steps with the display's name already filled in,
+and also leaves them in your notifications for later. To add a display's dashboard:
 
 1. Go to **Settings → Dashboards → Add dashboard → New dashboard from scratch**, name it (for example
    after your display), and open it.

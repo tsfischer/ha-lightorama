@@ -37,6 +37,9 @@
     "abort": {
       "already_configured": "This Control Panel is already set up.",
       "reconfigure_successful": "Updated the Control Panel address."
+    },
+    "create_entry": {
+      "default": "**{name}** is set up.\n\n{steps}\n\nThese steps are also saved in your notifications."
     }
   },
   "entity": {

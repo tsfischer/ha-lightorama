@@ -174,3 +174,59 @@ async def test_no_pin_at_setup(hass: HomeAssistant, lor_server) -> None:
             result["flow_id"], {CONF_HOST: "127.0.0.1", CONF_PORT: server.port}
         )
     assert result["result"].options[CONF_PIN] == ""  # tap to unlock
+
+
+def _notifications(hass: HomeAssistant) -> dict:
+    from homeassistant.components.persistent_notification import _async_get_or_create_notifications
+
+    return _async_get_or_create_notifications(hass)
+
+
+async def _add_display(hass: HomeAssistant, port: int, name: str):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: name, CONF_HOST: "127.0.0.1", CONF_PORT: port}
+    )
+    await hass.async_block_till_done()
+    return result
+
+
+async def test_dashboard_help_on_add(hass: HomeAssistant, lor_server) -> None:
+    """Adding a display explains the dashboard: in the success message and one notification."""
+    server, _ = lor_server
+    result = await _add_display(hass, server.port, "Front Yard")
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    placeholders = result["description_placeholders"]
+    assert placeholders["name"] == "Front Yard"
+    assert "type: custom:lightorama" in placeholders["steps"]
+    assert "display: Front Yard" in placeholders["steps"]
+
+    note = _notifications(hass)["lightorama_dashboard_front_yard"]
+    assert note["title"] == "Add a dashboard for Front Yard"
+    assert "display: Front Yard" in note["message"]
+
+    # Deleting the display removes its notification...
+    entry = result["result"]
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "lightorama_dashboard_front_yard" not in _notifications(hass)
+
+    # ...and adding it again gives one fresh notification.
+    await _add_display(hass, server.port, "Front Yard")
+    assert [k for k in _notifications(hass) if k.startswith("lightorama_dashboard_")] == [
+        "lightorama_dashboard_front_yard"
+    ]
+
+
+async def test_no_dashboard_notification_on_restart(hass: HomeAssistant, lor_server) -> None:
+    """Setting up an existing display (as on every HA restart) doesn't nag."""
+    server, _ = lor_server
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=f"127.0.0.1:{server.port}",
+        data={CONF_NAME: "Front Yard", CONF_HOST: "127.0.0.1", CONF_PORT: server.port},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not [k for k in _notifications(hass) if k.startswith("lightorama_dashboard_")]

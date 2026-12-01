@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import slugify
 
+from . import dashboard_help
 from .api import LorApiError, LorClient, LorConnectionError
 from .const import (
     CONF_PIN,
@@ -115,10 +116,14 @@ class LorConfigFlow(ConfigFlow, domain=DOMAIN):
             elif (error := await self._validate(host, port)) is not None:
                 errors["base"] = error
             else:
+                # Tell them about the dashboard now: the success message shows
+                # the steps, and a notification keeps them for later.
+                dashboard_help.async_notify(self.hass, name)
                 return self.async_create_entry(
                     title=name,
                     data={CONF_NAME: name, CONF_HOST: host, CONF_PORT: port},
                     options={CONF_PIN: pin, CONF_RELOCK_SECONDS: DEFAULT_RELOCK_SECONDS},
+                    description_placeholders={"name": name, "steps": dashboard_help.dashboard_steps(name)},
                 )
         return self.async_show_form(
             step_id="user",

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from homeassistant.const import CONF_HOST, CONF_PORT, Platform
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
+from . import dashboard_help
 from .api import LorClient
-from .const import DOMAIN
+from .const import DEFAULT_NAME, DOMAIN
 from .coordinator import LorConfigEntry, LorCoordinator
 from .frontend import async_register_frontend
 from .services import async_setup_services
@@ -58,3 +59,8 @@ async def _async_reload(hass: HomeAssistant, entry: LorConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: LorConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: LorConfigEntry) -> None:
+    """The display was deleted: drop its "add a dashboard" notification, if still there."""
+    dashboard_help.async_dismiss(hass, entry.data.get(CONF_NAME, DEFAULT_NAME))

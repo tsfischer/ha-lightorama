@@ -38,9 +38,11 @@ Source: https://contributors.home-assistant.io/marketplace/reference/repository-
 - Make the GitHub repo (`tsfischer/ha-lightorama`) public. The Marketplace and HACS only read public
   repos.
 - Publish a full GitHub release, not just a tag (for example `v0.1.0`). The catalog requires one.
-- Submit an icon: `custom_components/lightorama/brand/icon.png`, or the domain in
-  [home-assistant/brands](https://github.com/home-assistant/brands). Then remove `ignore: brands` from
-  the CI workflow.
+- Icon: bundled as `custom_components/lightorama/brand/icon.png` and `icon@2x.png`, which the
+  Marketplace reads. Once the repo is public, check that the HACS action accepts it, then remove
+  `ignore: brands` from the CI workflow. If HA's Devices & services page still shows "icon not
+  available", also submit it to [home-assistant/brands](https://github.com/home-assistant/brands)
+  under `custom_integrations/lightorama/`. HA 2026.2 only reads icons from there.
 - The HACS action's `images` check may want a picture in the README. A dashboard screenshot would do.
 - Then submit to the default catalog: a pull request to `hacs/default` adding the repo to the
   `integration` list.

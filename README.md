@@ -7,6 +7,8 @@ It uses the Control Panel's [REST API](https://www1.lightorama.com/help/rest-api
 what your display is doing: the current and next song, and the running and upcoming shows. Every control
 is behind a lock, so a stray tap can't disrupt a show people are watching.
 
+This is an unofficial integration, not affiliated with or endorsed by Light-O-Rama, Inc.
+
 ## Installation
 
 <!-- ha-marketplace:exclude-start -->

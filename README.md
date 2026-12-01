@@ -133,9 +133,11 @@ You don't copy or edit any cards. It has these sections:
 To add a display's dashboard:
 
 1. Go to **Settings → Dashboards → Add dashboard → New dashboard from scratch**, name it (for example
-   "Front Yard"), and open it.
+   after your display), and open it.
 2. Choose **⋮ → Edit dashboard → ⋮ → Raw configuration editor**, replace everything with the lines
-   below, and save:
+   below, and **change `Front Yard` to your display's name**. That's the name you gave it when you
+   added the integration; it's also the device name under **Settings → Devices & services →
+   Light-O-Rama**. Capitals don't matter. Then save.
 
    ```yaml
    strategy:
@@ -143,7 +145,10 @@ To add a display's dashboard:
      display: Front Yard
    ```
 
-Repeat for each display. If you leave out `display:`, the dashboard gets one tab per display.
+   If the name doesn't match a display, the dashboard shows a message listing your displays' names.
+
+Repeat for each display. If you have only one display, or want one dashboard with a tab per display,
+leave out the `display:` line.
 
 The dashboard builds itself from the display's entities each time it loads. Renaming the display, or
 updating the integration, updates the dashboard with no copying. It uses only built-in cards. To

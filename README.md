@@ -19,7 +19,8 @@ is behind a lock, so a stray tap can't disrupt a show people are watching.
 3. Open **Light-O-Rama** in the list, select **Install**, then **Install** again.
 4. If the Marketplace says a restart is needed, use the repair under **Settings → System → Repairs**.
 
-Repositories you've added are listed under **⋮ → Custom repositories**, where you can also remove them.
+You can also add it from **⋮ → Custom repositories**, which has its own **Add from link** button and
+lists the repositories you've added, with an option to remove them.
 
 ### Home Assistant 2026.10 and older (HACS)
 
